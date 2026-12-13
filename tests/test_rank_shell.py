@@ -13,28 +13,28 @@ def client():
         yield session
 
 
-def test_health_reports_skeleton_and_request_ids(client):
+def test_health_reports_tfidf_without_loading_catalog_and_traces_requests(client):
     first = client.get("/healthz")
     second = client.get("/healthz")
     assert first.status_code == 200
     assert first.json()["service"] == "AisleRank"
-    assert first.json()["implementation"] == "skeleton"
+    assert first.json()["implementation"] == "tfidf"
+    assert first.json()["catalog_ready"] is False
     assert first.headers["X-Request-ID"] != second.headers["X-Request-ID"]
 
 
 @pytest.mark.parametrize(
-    "path",
+    "path,status",
     [
-        "/v1/products/search?q=headphones",
-        "/v1/products/search?q=headphones&max_price=0&currency=USD",
-        "/v1/products/fixture:001",
-        "/v1/recommendations?user_id=example",
+        ("/v1/products/search?q=headphones", 503),
+        ("/v1/products/search?q=headphones&max_price=0&currency=USD", 503),
+        ("/v1/products/fixture:001", 503),
+        ("/v1/recommendations?user_id=example", 501),
     ],
 )
-def test_unfinished_business_endpoints_are_explicit(client, path):
+def test_unconfigured_catalog_and_pending_recommendations_are_distinct(client, path, status):
     response = client.get(path)
-    assert response.status_code == 501
-    assert response.json()["error"]["code"] == "not_implemented"
+    assert response.status_code == status
     assert response.json()["request_id"] == response.headers["X-Request-ID"]
 
 
@@ -49,6 +49,11 @@ def test_unfinished_business_endpoints_are_explicit(client, path):
         "q=x&max_price=50",
         "q=x&max_price=nan&currency=USD",
         "q=x&currency=usd",
+        "q=x&page=0",
+        "q=x&per_group_limit=0",
+        "q=x&sort=unknown",
+        "q=x&sort=price_asc",
+        "q=x&min_rating=6",
     ],
 )
 def test_invalid_contracts_fail_before_service_execution(client, query):

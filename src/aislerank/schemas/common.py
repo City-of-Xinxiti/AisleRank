@@ -9,7 +9,9 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     service: str
     version: str
-    implementation: Literal["skeleton"] = "skeleton"
+    implementation: Literal["tfidf"] = "tfidf"
+    catalog_ready: bool = False
+    record_count: int = 0
 
 
 class ValidationIssue(BaseModel):

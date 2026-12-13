@@ -20,4 +20,5 @@ class Settings(BaseSettings):
     docs_enabled: bool = True
 
     catalog_path: Path | None = None
+    catalog_paths: list[Path] = []
     catalog_id: str = "unconfigured"

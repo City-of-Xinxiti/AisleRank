@@ -16,7 +16,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="AisleRank",
         version=__version__,
-        description="Service skeleton. Business endpoints return 501 until learning tasks are implemented.",
+        description="TF-IDF search and grouped results. Recommendations remain unimplemented.",
         docs_url="/docs" if settings.docs_enabled else None,
         redoc_url=None,
         openapi_url="/openapi.json" if settings.docs_enabled else None,
@@ -36,7 +36,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/healthz", response_model=HealthResponse, tags=["health"])
     def health() -> HealthResponse:
         # Process liveness only; does not mean an index/model/business flow is ready.
-        return HealthResponse(service="AisleRank", version=__version__)
+        service = app.state.service
+        return HealthResponse(
+            service="AisleRank",
+            version=__version__,
+            catalog_ready=service.ready,
+            record_count=service.record_count,
+        )
 
     app.include_router(
         router,
@@ -44,6 +50,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         responses={
             422: {"model": ErrorResponse, "description": "Invalid API request"},
             501: {"model": ErrorResponse, "description": "Learning implementation is pending"},
+            503: {
+                "model": ErrorResponse,
+                "description": "Catalog is not configured or cannot load",
+            },
         },
     )
     return app

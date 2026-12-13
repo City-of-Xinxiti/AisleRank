@@ -7,20 +7,23 @@
 - `main.py` / `config.py` / `http.py`：启动、配置、请求日志、健康检查和错误响应。
 - `api/routes.py`：搜索、详情、推荐的路由与基础格式校验。
 - `schemas/catalog.py`：商品、来源、搜索/推荐请求返回格式。
-- `services/products.py`：已注入配置的业务入口，三个方法均抛出 `NotImplementedError`。
+- `services/products.py`：已接入懒加载、召回、过滤、排序选项、分组分页与精确来源详情；推荐仍未实现。
 - `tests/test_rank_shell.py`：只验证服务外壳与契约，不验证任何算法效果。
+- `data/catalog.py`：已实现单个商品元数据 JSONL 文件的加载、parent_asin 映射、图片结构、缺失值清洗、缺失名称兜底及加载统计。重复 parent_asin 先保留；评论加载不属于该函数。
+- `tests/test_catalog_loading.py` / `tests/test_catalog_images.py`：验证目录清洗和多图片尺寸契约。
+- `retrieval/tfidf.py`：已实现词面基线；`tests/test_search.py` 验证召回、预算不漏选、分组补齐与展开；`evaluation/metrics.py` 已实现可手算验证的 Recall/NDCG。
 
 ## 第一阶段：实现基础搜索
 
 | 顺序 | 你要实现的文件 | 学习任务 | 完成时应能证明 |
 | --- | --- | --- | --- |
-| A-01 | `src/aislerank/data/catalog.py` | 读取真实目录，映射 ID/标题/来源，处理缺失值和重复项，保存数据版本 | 不修改原始文件；同一商品图文一致；坏记录有明确处理 |
-| A-02 | `src/aislerank/retrieval/tfidf.py` | 文本表示、索引、查询评分、Top-K、无匹配处理 | 固定查询能返回有依据的候选，不用无关商品填满结果 |
-| A-02 接线 | `src/aislerank/services/products.py` | 组合目录、召回、硬预算过滤和契约返回 | HTTP 搜索可以返回真实结果；未知价格不能满足硬预算 |
-| A-03 | `services/products.py:get_product` | 按商品 ID 查详情，区分不存在和服务失败 | 图片/标题/价格/来源可追溯到同一条记录 |
-| A-04 | `evaluation/metrics.py` | 自己实现 Recall@K、NDCG@K，设计划分和对照 | 指标可手算核验，报告真实样本量与配置 |
+| A-01 基础已实现 | `src/aislerank/data/catalog.py` | 已完成读取、映射、基础清洗和重复记录保留；数据版本及图文追溯设计待后续完善 | fixture 测试及三个类别各 100 条真实记录抽样验证通过；尚非全量验证 |
+| A-02 已实现基线 | `src/aislerank/retrieval/tfidf.py` | 标题/描述/特征、TF-IDF、余弦得分、无匹配处理 | fixture 验证通过；真实相关性指标待标注集 |
+| A-02 接线已完成 | `src/aislerank/services/products.py` | 目录、召回、预算/最低评分、分组分页和排序选项 | HTTP 返回真实样本；未知价格不满足硬预算 |
+| A-03 已实现 | `services/products.py:get_product` | 父 ID 加来源精确查详情 | 404 区分于目录失败的 503；不合并多条记录的属性 |
+| A-04 公式已实现 | `evaluation/metrics.py` | Recall@K、NDCG@K；标注集及实验划分待完成 | 公式可手算核验，不宣称真实检索质量 |
 
-建议先读 `schemas/catalog.py`，然后从 `load_catalog()` 开始。输入数据格式与清洗策略需要你根据真实数据决定，骨架没有预先做数据映射。
+建议先读 `schemas/catalog.py` 与 `load_catalog()`，了解已确定的映射和清洗规则，再实现检索。加载器保留同一 parent_asin 的多条元数据，后续索引、详情接口需明确如何组织这些记录；不能按商品 ID 删除其所有评论。评论应由独立流程读取。
 
 当前工作区已有 Amazon 元数据和图片样本，但它们不提供完整的查询相关性标注；不能仅凭这些商品记录宣称检索质量提升。按完整规格选择、核验 ESCI 等相关性数据，或者先用明确标记的工程 fixture 验证程序。
 
@@ -36,4 +39,4 @@
 
 ## 目前运行时会发生什么
 
-`GET /healthz` 返回 200，表示进程存活。合法搜索、详情、推荐请求返回 501，并标出待完成的任务；这不算搜索或推荐功能完成。实现核心模块后，需要你在 service 中接线，原规格中的业务测试也由你逐步补齐。
+`GET /healthz` 返回 200，并给出索引是否已加载。配置目录后搜索/详情可用；未配置目录返回 503，推荐仍返回 501。下一阶段重点是多语言查询理解、相关性标注与评估、属性证据及学习排序，不把词面匹配当作功能核实。
