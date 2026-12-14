@@ -1,0 +1,18 @@
+{
+  "engine": "hybrid",
+  "records": 3000,
+  "threads": 4,
+  "requests": 140,
+  "queries": [
+    "\u5409\u4ed6",
+    "\u5496\u5561\u673a",
+    "microphone",
+    "guitar strings",
+    "black wig",
+    "filter",
+    "\u6d17\u9762\u5976"
+  ],
+  "qps": 168.10318846218505,
+  "p50_ms": 21.150250002392568,
+  "p95_ms": 39.400155015755445
+}

@@ -1,0 +1,23 @@
+{
+  "catalog": "2f53f73c61d6e9e6fd6e",
+  "queries": 512,
+  "changed": {
+    "base": 0,
+    "candidate": 0
+  },
+  "ranker_by_dev": "listnet",
+  "checks": {
+    "parity": true,
+    "constraints": true,
+    "mixed": true,
+    "chinese": false,
+    "recall100": false,
+    "deep_recall100": true,
+    "ranking": false,
+    "segment_all": false,
+    "segment_single": false,
+    "segment_short": true,
+    "segment_long": false,
+    "http": true
+  }
+}

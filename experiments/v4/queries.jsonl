@@ -1,0 +1,240 @@
+{"q": "吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "吉它", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "吉它必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "吉它不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买吉它", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买吉它必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买吉它不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找吉它", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找吉它必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找吉它不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款吉它", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款吉它必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款吉它不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "电吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "电吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "电吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买电吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买电吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买电吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找电吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找电吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找电吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款电吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款电吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款电吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "木吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "木吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "木吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买木吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买木吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "我想买木吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找木吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找木吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "帮我找木吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款木吉他", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款木吉他必须便携", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "推荐一款木吉他不要求降噪", "source": "template", "group": "guitar", "expected": "guitar", "actual": "guitar", "required_ok": true}
+{"q": "吉他弦", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "吉他弦必须便携", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "吉他弦不要求降噪", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "我想买吉他弦", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "我想买吉他弦必须便携", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "我想买吉他弦不要求降噪", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "帮我找吉他弦", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "帮我找吉他弦必须便携", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "帮我找吉他弦不要求降噪", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "推荐一款吉他弦", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "推荐一款吉他弦必须便携", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "推荐一款吉他弦不要求降噪", "source": "template", "group": "guitar strings", "expected": "guitar strings", "actual": "guitar strings", "required_ok": true}
+{"q": "吉他品丝", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "吉他品丝必须便携", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "吉他品丝不要求降噪", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "我想买吉他品丝", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "我想买吉他品丝必须便携", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "我想买吉他品丝不要求降噪", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "帮我找吉他品丝", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "帮我找吉他品丝必须便携", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "帮我找吉他品丝不要求降噪", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "推荐一款吉他品丝", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "推荐一款吉他品丝必须便携", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "推荐一款吉他品丝不要求降噪", "source": "template", "group": "guitar fretwire", "expected": "guitar fretwire", "actual": "guitar fretwire", "required_ok": true}
+{"q": "吉他支架", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "吉他支架必须便携", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "吉他支架不要求降噪", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "我想买吉他支架", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "我想买吉他支架必须便携", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "我想买吉他支架不要求降噪", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "帮我找吉他支架", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "帮我找吉他支架必须便携", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "帮我找吉他支架不要求降噪", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "推荐一款吉他支架", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "推荐一款吉他支架必须便携", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "推荐一款吉他支架不要求降噪", "source": "template", "group": "guitar stand", "expected": "guitar stand", "actual": "guitar stand", "required_ok": true}
+{"q": "麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "话筒", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "话筒必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "话筒不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买话筒", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买话筒必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买话筒不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找话筒", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找话筒必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找话筒不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款话筒", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款话筒必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款话筒不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "无线麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "无线麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "无线麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买无线麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买无线麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "我想买无线麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找无线麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找无线麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "帮我找无线麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款无线麦克风", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款无线麦克风必须便携", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "推荐一款无线麦克风不要求降噪", "source": "template", "group": "microphone", "expected": "microphone", "actual": "microphone", "required_ok": true}
+{"q": "麦克风支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "麦克风支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "麦克风支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "我想买麦克风支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "我想买麦克风支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "我想买麦克风支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "帮我找麦克风支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "帮我找麦克风支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "帮我找麦克风支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "推荐一款麦克风支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "推荐一款麦克风支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "推荐一款麦克风支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "话筒支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "话筒支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "话筒支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "我想买话筒支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "我想买话筒支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "我想买话筒支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "帮我找话筒支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "帮我找话筒支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "帮我找话筒支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "推荐一款话筒支架", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "推荐一款话筒支架必须便携", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "推荐一款话筒支架不要求降噪", "source": "template", "group": "microphone stand", "expected": "microphone stand", "actual": "microphone stand", "required_ok": true}
+{"q": "麦克风线", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "麦克风线必须便携", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "麦克风线不要求降噪", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "我想买麦克风线", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "我想买麦克风线必须便携", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "我想买麦克风线不要求降噪", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "帮我找麦克风线", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "帮我找麦克风线必须便携", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "帮我找麦克风线不要求降噪", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "推荐一款麦克风线", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "推荐一款麦克风线必须便携", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "推荐一款麦克风线不要求降噪", "source": "template", "group": "microphone cable", "expected": "microphone cable", "actual": "microphone cable", "required_ok": true}
+{"q": "咖啡机", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "咖啡机必须便携", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "咖啡机不要求降噪", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "我想买咖啡机", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "我想买咖啡机必须便携", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "我想买咖啡机不要求降噪", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "帮我找咖啡机", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "帮我找咖啡机必须便携", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "帮我找咖啡机不要求降噪", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "推荐一款咖啡机", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "推荐一款咖啡机必须便携", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "推荐一款咖啡机不要求降噪", "source": "template", "group": "coffee maker", "expected": "coffee maker", "actual": "coffee maker", "required_ok": true}
+{"q": "咖啡滤纸", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "咖啡滤纸必须便携", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "咖啡滤纸不要求降噪", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "我想买咖啡滤纸", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "我想买咖啡滤纸必须便携", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "我想买咖啡滤纸不要求降噪", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "帮我找咖啡滤纸", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "帮我找咖啡滤纸必须便携", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "帮我找咖啡滤纸不要求降噪", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "推荐一款咖啡滤纸", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "推荐一款咖啡滤纸必须便携", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "推荐一款咖啡滤纸不要求降噪", "source": "template", "group": "coffee filter", "expected": "coffee filter", "actual": "coffee filter", "required_ok": true}
+{"q": "咖啡机配件", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "咖啡机配件必须便携", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "咖啡机配件不要求降噪", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "我想买咖啡机配件", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "我想买咖啡机配件必须便携", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "我想买咖啡机配件不要求降噪", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "帮我找咖啡机配件", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "帮我找咖啡机配件必须便携", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "帮我找咖啡机配件不要求降噪", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "推荐一款咖啡机配件", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "推荐一款咖啡机配件必须便携", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "推荐一款咖啡机配件不要求降噪", "source": "template", "group": "coffee replacement", "expected": "coffee replacement", "actual": "coffee replacement", "required_ok": true}
+{"q": "洗面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洗面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洗面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洗面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洗面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洗面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洗面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洗面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洗面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洗面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洗面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洗面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洁面乳", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洁面乳必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洁面乳不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洁面乳", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洁面乳必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洁面乳不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洁面乳", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洁面乳必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洁面乳不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洁面乳", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洁面乳必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洁面乳不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洁面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洁面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "洁面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洁面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洁面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "我想买洁面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洁面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洁面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "帮我找洁面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洁面奶", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洁面奶必须便携", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "推荐一款洁面奶不要求降噪", "source": "template", "group": "cleanser", "expected": "cleanser", "actual": "cleanser", "required_ok": true}
+{"q": "伤口清洁剂", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "伤口清洁剂必须便携", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "伤口清洁剂不要求降噪", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "我想买伤口清洁剂", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "我想买伤口清洁剂必须便携", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "我想买伤口清洁剂不要求降噪", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "帮我找伤口清洁剂", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "帮我找伤口清洁剂必须便携", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "帮我找伤口清洁剂不要求降噪", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "推荐一款伤口清洁剂", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "推荐一款伤口清洁剂必须便携", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}
+{"q": "推荐一款伤口清洁剂不要求降噪", "source": "template", "group": "wound wash", "expected": "wound wash", "actual": "wound wash", "required_ok": true}

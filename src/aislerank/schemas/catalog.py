@@ -1,4 +1,4 @@
-"""Catalog contract v0.3. Keep both services aligned; check-service-contracts.py verifies it."""
+"""Catalog contract v0.4. Keep both services aligned; check-service-contracts.py verifies it."""
 
 from typing import Annotated, Literal, Self
 
@@ -44,6 +44,8 @@ class Product(ContractModel):
 
 
 class SearchOptions(ContractModel):
+    page_strategy: NonEmptyText | None = None
+    user_id: NonEmptyText | None = None
     top_k: TopK = 10
     page: int = Field(default=1, ge=1, le=10000)
     per_group_limit: int = Field(default=2, ge=1, le=10)
@@ -76,6 +78,9 @@ class SearchGroup(ContractModel):
 
 
 class SearchResponse(ContractModel):
+    page_strategy: NonEmptyText | None = None
+    strategy: NonEmptyText | None = None
+    suggestions: list[str] = Field(default_factory=list)
     catalog_id: NonEmptyText
     query: NonEmptyText
     items: list[Product]

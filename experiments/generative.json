@@ -1,0 +1,16 @@
+{
+  "score": {
+    "users": 193,
+    "hit10": 0.35751295336787564,
+    "ndcg10": 0.23174597942595107
+  },
+  "reconstruction": 0.010186287574470043,
+  "unique_codes": 1915,
+  "collision_fraction": 0.3616666666666667,
+  "utilization": [
+    0.9375,
+    0.90625,
+    1.0
+  ],
+  "invalid_constrained": 0
+}

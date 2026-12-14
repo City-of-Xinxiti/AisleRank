@@ -1,0 +1,28 @@
+{
+  "base": {
+    "concurrency": 10,
+    "mixed_p95_ms": 314.8733099966192,
+    "repeat_p95_ms": 51.87930001557106,
+    "cards": 38276,
+    "violations": 0,
+    "empty": 26,
+    "catalog": "2f53f73c61d6e9e6fd6e"
+  },
+  "candidate": {
+    "concurrency": 10,
+    "mixed_p95_ms": 284.80578501767,
+    "repeat_p95_ms": 26.84789999620989,
+    "cards": 38276,
+    "violations": 0,
+    "empty": 26,
+    "catalog": "2f53f73c61d6e9e6fd6e"
+  },
+  "queries": 512,
+  "pool": 58257,
+  "towers": true,
+  "ltr": false,
+  "cross": false,
+  "judgments": {
+    "complete_positive_queries": 0
+  }
+}

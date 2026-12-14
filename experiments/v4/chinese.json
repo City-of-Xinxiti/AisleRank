@@ -1,0 +1,22 @@
+{
+  "generated": 240,
+  "confirmed": 0,
+  "template_macro_f1": 1.0,
+  "constraint_errors": 0,
+  "prefix_hits": 14,
+  "prefix_queries": 20,
+  "eligible_top100": {
+    "guitar": 2,
+    "guitar strings": 100,
+    "guitar fretwire": 77,
+    "guitar stand": 98,
+    "microphone": 65,
+    "microphone stand": 99,
+    "microphone cable": 92,
+    "coffee maker": 7,
+    "coffee filter": 100,
+    "coffee replacement": 97,
+    "cleanser": 94,
+    "wound wash": 2
+  }
+}

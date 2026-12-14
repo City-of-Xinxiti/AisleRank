@@ -1,0 +1,44 @@
+{
+  "bge-small-en-v1.5_zh": {
+    "nprobe": 32,
+    "queries": 11,
+    "recall100": 0.9936363636363637,
+    "deep_recall100": 0.9936363636363637,
+    "minimum": 0.96
+  },
+  "bge-small-en-v1.5_en": {
+    "nprobe": 32,
+    "queries": 200,
+    "recall100": 0.8162,
+    "deep_recall100": 0.9922,
+    "minimum": 0.89
+  },
+  "bge-small-en-v1.5_extra": {
+    "nprobe": 32,
+    "queries": 200,
+    "recall100": 0.8007,
+    "deep_recall100": 0.99055,
+    "minimum": 0.87
+  },
+  "multilingual_zh": {
+    "nprobe": 64,
+    "queries": 11,
+    "recall100": 0.9990909090909091,
+    "deep_recall100": 0.9990909090909091,
+    "minimum": 0.99
+  },
+  "multilingual_en": {
+    "nprobe": 64,
+    "queries": 200,
+    "recall100": 0.9366499999999999,
+    "deep_recall100": 0.99315,
+    "minimum": 0.92
+  },
+  "multilingual_extra": {
+    "nprobe": 64,
+    "queries": 200,
+    "recall100": 0.9424000000000001,
+    "deep_recall100": 0.9953,
+    "minimum": 0.94
+  }
+}

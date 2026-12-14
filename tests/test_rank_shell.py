@@ -13,12 +13,12 @@ def client():
         yield session
 
 
-def test_health_reports_tfidf_without_loading_catalog_and_traces_requests(client):
+def test_health_reports_hybrid_without_loading_catalog_and_traces_requests(client):
     first = client.get("/healthz")
     second = client.get("/healthz")
     assert first.status_code == 200
     assert first.json()["service"] == "AisleRank"
-    assert first.json()["implementation"] == "tfidf"
+    assert first.json()["implementation"] == "hybrid"
     assert first.json()["catalog_ready"] is False
     assert first.headers["X-Request-ID"] != second.headers["X-Request-ID"]
 
@@ -29,10 +29,10 @@ def test_health_reports_tfidf_without_loading_catalog_and_traces_requests(client
         ("/v1/products/search?q=headphones", 503),
         ("/v1/products/search?q=headphones&max_price=0&currency=USD", 503),
         ("/v1/products/fixture:001", 503),
-        ("/v1/recommendations?user_id=example", 501),
+        ("/v1/recommendations?user_id=example", 503),
     ],
 )
-def test_unconfigured_catalog_and_pending_recommendations_are_distinct(client, path, status):
+def test_unconfigured_catalog_returns_unavailable(client, path, status):
     response = client.get(path)
     assert response.status_code == status
     assert response.json()["request_id"] == response.headers["X-Request-ID"]
@@ -62,10 +62,10 @@ def test_invalid_contracts_fail_before_service_execution(client, query):
     assert response.json()["error"]["code"] == "validation_error"
 
 
-def test_openapi_exposes_the_agreed_routes_and_placeholder_errors(client):
+def test_openapi_exposes_the_agreed_routes_and_product_errors(client):
     paths = client.get("/openapi.json").json()["paths"]
     assert "/v1/products/search" in paths
-    assert "501" in paths["/v1/products/search"]["get"]["responses"]
+    assert "404" in paths["/v1/products/search"]["get"]["responses"]
 
 
 def test_docs_can_be_disabled():

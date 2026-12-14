@@ -1,0 +1,28 @@
+services:
+  rank-candidate:
+    build: ..
+    image: aislerank:v4
+    environment:
+      RANK_ENGINE: indexed
+      RANK_INDEX_PATH: /processed/v4/catalog-v2.db
+      RANK_VECTOR_ROOT: /processed/vectors
+      RANK_ENCODER_ROOT: /encoders
+      RANK_METRICS_ENABLED: "true"
+      RANK_RELEASE: vector-shadow-v1
+      RANK_FEEDBACK_DB: /state/events.db
+      RANK_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ../../data/processed/v4:/processed/v4:ro
+      - ../../data/processed/vectors:/processed/vectors:ro
+      - ../../data/raw/multilingual:/encoders/multilingual:ro
+      - ../../data/raw/bge-small-en-v1.5:/encoders/bge-small-en-v1.5:ro
+      - state:/state
+    ports: ["127.0.0.1:8003:8001"]
+    depends_on: [redis]
+  rank:
+    environment:
+      RANK_ENGINE: indexed
+      RANK_RELEASE: indexed-base-v1
+      RANK_INDEX_PATH: /processed/v4/catalog-v2.db
+    volumes:
+      - ../../data/processed/v4:/processed/v4:ro

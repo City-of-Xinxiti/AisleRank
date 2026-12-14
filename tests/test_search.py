@@ -165,7 +165,7 @@ def test_rating_filter_sort_modes_and_exact_source_detail(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "query", ["降噪耳机", "headphones must support ANC", "headphones under 50"]
+    "query", ["未知词汇", "headphones must support surround", "headphones under 50"]
 )
 def test_unsupported_query_understanding_is_explicit(tmp_path, query):
     with client_for(tmp_path, [{"parent_asin": "P", "title": "Headphones"}]) as client:

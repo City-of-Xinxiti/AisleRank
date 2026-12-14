@@ -1,0 +1,58 @@
+name: aislerank
+services:
+  rank:
+    build: ..
+    image: aislerank:v4
+    environment:
+      RANK_CATALOG_PATHS: '["/catalog/meta_Appliances.jsonl","/catalog/meta_Musical_Instruments.jsonl","/catalog/meta_All_Beauty.jsonl"]'
+      RANK_METRICS_ENABLED: "true"
+      RANK_REDIS_URL: redis://redis:6379/0
+      RANK_FEEDBACK_DB: /state/events.db
+      RANK_POSTGRES_DSN: postgresql://rank:${RANK_DB_PASSWORD:?set RANK_DB_PASSWORD}@postgres/rank
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - ../../data/processed/search_sample:/catalog:ro
+      - state:/state
+    ports: ["127.0.0.1:8001:8001"]
+    depends_on: [redis, postgres, kafka]
+  redis:
+    image: redis:7-alpine
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rank
+      POSTGRES_PASSWORD: ${RANK_DB_PASSWORD:?set RANK_DB_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.5.2
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./datasources.yml:/etc/grafana/provisioning/datasources/rank.yml:ro
+      - ./dashboards.yml:/etc/grafana/provisioning/dashboards/rank.yml:ro
+      - ./dashboard.json:/var/lib/grafana/dashboards/rank.json:ro
+  triton:
+    profiles: [inference]
+    image: nvcr.io/nvidia/tritonserver:24.12-py3
+    command: ["tritonserver","--model-repository=/models"]
+    volumes:
+      - ../../data/processed/v4/click/1:/models/click/1:ro
+      - ./config.pbtxt:/models/click/config.pbtxt:ro
+    ports: ["127.0.0.1:8100:8000"]
+volumes:
+  state: {}
+  database: {}

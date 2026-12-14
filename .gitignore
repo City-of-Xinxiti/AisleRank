@@ -10,3 +10,5 @@ dist/
 build/
 data/raw/
 data/processed/
+
+rank-feedback.sqlite3*

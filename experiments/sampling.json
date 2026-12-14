@@ -1,0 +1,14 @@
+{
+  "random": {
+    "pairs": 5004,
+    "ndcg10": 0.78094,
+    "exact_recall10": 0.68386,
+    "exact_mrr10": 0.76846
+  },
+  "hard": {
+    "pairs": 5004,
+    "ndcg10": 0.67278,
+    "exact_recall10": 0.51387,
+    "exact_mrr10": 0.59795
+  }
+}

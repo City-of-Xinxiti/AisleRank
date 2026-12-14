@@ -1,0 +1,91 @@
+{
+  "title": "AisleRank",
+  "uid": "aislerank",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "请求 P95（秒）",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(rank_request_seconds_bucket[5m])))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "零结果率",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(rank_search_results_bucket{le=\"0.0\"}[5m]))/sum(rate(rank_search_results_count[5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "事件延迟 P95（秒）",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(rank_event_lag_seconds_bucket[5m])))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "各推荐策略请求量",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by(variant)(rate(rank_recommended_items_count[5m]))",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

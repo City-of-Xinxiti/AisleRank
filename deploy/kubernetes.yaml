@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aislerank
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: aislerank}
+  template:
+    metadata:
+      labels: {app: aislerank}
+    spec:
+      containers:
+        - name: rank
+          image: aislerank:v4
+          ports: [{containerPort: 8001}]
+          env:
+            - {name: RANK_CATALOG_PATH, value: /catalog/catalog.jsonl}
+            - {name: RANK_METRICS_ENABLED, value: "true"}
+          resources:
+            requests: {cpu: "500m", memory: 1Gi}
+            limits: {cpu: "2", memory: 4Gi}
+          readinessProbe:
+            httpGet: {path: "/v1/products/search?q=guitar&top_k=1", port: 8001}
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8001}
+          volumeMounts:
+            - {name: catalog, mountPath: /catalog, readOnly: true}
+      volumes:
+        - name: catalog
+          persistentVolumeClaim: {claimName: rank-catalog}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aislerank
+spec:
+  selector: {app: aislerank}
+  ports: [{port: 8001, targetPort: 8001}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: aislerank
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: aislerank}
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}

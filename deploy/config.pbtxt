@@ -1,0 +1,7 @@
+name: "click"
+backend: "onnxruntime"
+max_batch_size: 256
+input [{name: "fields" data_type: TYPE_INT64 dims: [39]}]
+output [{name: "logits" data_type: TYPE_FP32 dims: [1] reshape: {shape: []}}]
+dynamic_batching { preferred_batch_size: [8,64] max_queue_delay_microseconds: 2000 }
+instance_group [{kind: KIND_CPU count: 1}]

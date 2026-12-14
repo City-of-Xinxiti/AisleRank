@@ -4,6 +4,7 @@ import json
 import logging
 import math
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,11 @@ def load_catalog(path: Path) -> list[Product]:
     location. Missing IDs and uninformative records are skipped and counted.
     Source dataset/file and 1-based physical line follow the existing convention.
     """
-    products: list[Product] = []
+    return list(iter_catalog(path))
+
+
+def iter_catalog(path: Path) -> Iterator[Product]:
+    loaded = 0
     counts: Counter[str] = Counter()
     seen_ids: set[str] = set()
     with path.open(encoding="utf-8") as catalog_file:
@@ -69,33 +74,29 @@ def load_catalog(path: Path) -> list[Product]:
                 title = f"商品名称缺失：{hint[:120]}" if hint else f"商品名称缺失（{product_id}）"
                 counts["missing_title_labels"] += 1
 
-            products.append(
-                Product(
-                    product_id=product_id,
-                    title=title,
-                    description=_texts(record.get("description")),
-                    features=_texts(record.get("features")),
-                    average_rating=_rating(record.get("average_rating")),
-                    rating_number=_rating_count(record.get("rating_number")),
-                    price=price,
-                    currency=currency,
-                    images=images,
-                    score=None,
-                    source=ProductSource(
-                        dataset=path.name,
-                        record_id=str(line_number),
-                        url=_url(record.get("url")),
-                    ),
-                )
+            loaded += 1
+            yield Product(
+                product_id=product_id,
+                title=title,
+                description=_texts(record.get("description")),
+                features=_texts(record.get("features")),
+                average_rating=_rating(record.get("average_rating")),
+                rating_number=_rating_count(record.get("rating_number")),
+                price=price,
+                currency=currency,
+                images=images,
+                score=None,
+                source=ProductSource(
+                    dataset=path.name,
+                    record_id=str(line_number),
+                    url=_url(record.get("url")),
+                ),
             )
             if product_id in seen_ids:
                 counts["repeated_parent_ids"] += 1
             seen_ids.add(product_id)
 
-    logger.info(
-        "catalog_loaded file=%s loaded=%d counts=%s", path.name, len(products), dict(counts)
-    )
-    return products
+    logger.info("catalog_loaded file=%s loaded=%d counts=%s", path.name, loaded, dict(counts))
 
 
 def _text(value: Any) -> str | None:

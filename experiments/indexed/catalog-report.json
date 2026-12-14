@@ -1,0 +1,36 @@
+{
+  "catalog": "2f53f73c61d6e9e6fd6e",
+  "queries": 512,
+  "pool": 58257,
+  "unjudged_test_pairs": 9670,
+  "metrics": {
+    "complete_positive_queries": 0
+  },
+  "channel_exclusive_candidates": {
+    "bge": 3004,
+    "multilingual": 3587,
+    "tfidf": 2366,
+    "tower": 2935
+  },
+  "vectors": {
+    "bge-small-en-v1.5": {
+      "count": 420510,
+      "ivf_bytes": 650058107,
+      "encoder_cosine": 0.9972819685935974,
+      "recall100": 0.9920000000000001
+    },
+    "multilingual": {
+      "count": 420510,
+      "ivf_bytes": 650058107,
+      "encoder_cosine": 0.9930151104927063,
+      "recall100": 0.9893333333333333
+    }
+  },
+  "checks": {
+    "index": true,
+    "hard_filters": true,
+    "relevance": false,
+    "esci_ltr": false,
+    "recommendation": false
+  }
+}

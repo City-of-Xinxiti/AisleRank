@@ -1,0 +1,13 @@
+{
+  "records": 420510,
+  "reviews": 5847572,
+  "users": 3892232,
+  "sha256": {
+    "meta_All_Beauty.jsonl": "1cfbdf6d2ccf9c3ac52a4508b15f31f8f340508a245b65c3e3b5f461e06e97ef",
+    "meta_Appliances.jsonl": "b25ae892af7bc452c4a54b7e4fee52f4c3e9adf058768ca3cb07ecb8d328b41e",
+    "meta_Musical_Instruments.jsonl": "96f40b5440918f07e3e08e84b7a6874a06a5e32a9988998ca9520cfd1b51a12c",
+    "All_Beauty.jsonl": "36ca7c48440a8247b2dca0174d095238422b506a8a80c114dca722b7715f1c94",
+    "Appliances.jsonl": "d9dd03aa9be0c8e6fea66d8ce99a7e5b359e272d6323186c1aa80f6d36af1dab",
+    "Musical_Instruments.jsonl": "63aee24d5b9eaf0069cf638703e2d62eb80fde5d2c00ca3d29881d645f6214b3"
+  }
+}

@@ -9,7 +9,7 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     service: str
     version: str
-    implementation: Literal["tfidf"] = "tfidf"
+    implementation: Literal["tfidf", "bm25", "hybrid", "elastic", "indexed"] = "tfidf"
     catalog_ready: bool = False
     record_count: int = 0
 

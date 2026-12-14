@@ -31,7 +31,7 @@ class TfidfRetriever:
             return
         vectorizer = TfidfVectorizer(
             lowercase=True,
-            strip_accents="unicode",
+            strip_accents="unicode",  # 使用NKFD标准化，去除重音符号
             ngram_range=(1, 2),
             token_pattern=r"(?u)\b\w[\w-]*\b",
             sublinear_tf=True,

@@ -1,0 +1,85 @@
+{
+  "cutoff": 1633475372690,
+  "train_events": 51643,
+  "items": 3000,
+  "popular": {
+    "users": 193,
+    "hit10": 0.29533678756476683,
+    "ndcg10": 0.13393849954374573,
+    "meta_All_Beauty.jsonl": {
+      "users": 3,
+      "hit10": 0.0,
+      "ndcg10": 0.0
+    },
+    "meta_Appliances.jsonl": {
+      "users": 101,
+      "hit10": 0.5148514851485149,
+      "ndcg10": 0.23870908561877605
+    },
+    "meta_Musical_Instruments.jsonl": {
+      "users": 89,
+      "hit10": 0.056179775280898875,
+      "ndcg10": 0.019556323196028576
+    }
+  },
+  "itemcf": {
+    "users": 193,
+    "hit10": 0.40414507772020725,
+    "ndcg10": 0.2584907262962597,
+    "meta_All_Beauty.jsonl": {
+      "users": 3,
+      "hit10": 0.0,
+      "ndcg10": 0.0
+    },
+    "meta_Appliances.jsonl": {
+      "users": 101,
+      "hit10": 0.6633663366336634,
+      "ndcg10": 0.444078911657397
+    },
+    "meta_Musical_Instruments.jsonl": {
+      "users": 89,
+      "hit10": 0.12359550561797752,
+      "ndcg10": 0.05659258536832602
+    }
+  },
+  "content": {
+    "users": 193,
+    "hit10": 0.37823834196891193,
+    "ndcg10": 0.2216962793165608,
+    "meta_All_Beauty.jsonl": {
+      "users": 3,
+      "hit10": 0.0,
+      "ndcg10": 0.0
+    },
+    "meta_Appliances.jsonl": {
+      "users": 101,
+      "hit10": 0.6831683168316832,
+      "ndcg10": 0.3973281655972696
+    },
+    "meta_Musical_Instruments.jsonl": {
+      "users": 89,
+      "hit10": 0.0449438202247191,
+      "ndcg10": 0.02985659755923599
+    }
+  },
+  "hybrid": {
+    "users": 193,
+    "hit10": 0.38341968911917096,
+    "ndcg10": 0.22381966043962215,
+    "meta_All_Beauty.jsonl": {
+      "users": 3,
+      "hit10": 0.0,
+      "ndcg10": 0.0
+    },
+    "meta_Appliances.jsonl": {
+      "users": 101,
+      "hit10": 0.6831683168316832,
+      "ndcg10": 0.3978589118313569
+    },
+    "meta_Musical_Instruments.jsonl": {
+      "users": 89,
+      "hit10": 0.056179775280898875,
+      "ndcg10": 0.03385892550426995
+    }
+  }
+}

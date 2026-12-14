@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>AisleRank · 搜索相关性复核</title>
+<style>
+body{background:#f2f5f5;color:#162d38;font:16px/1.6 system-ui;margin:7vh auto;width:min(90%,820px)}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+b{letter-spacing:.06em}main{background:white;padding:clamp(20px,5vw,52px);border:1px solid #dae2e3;border-radius:18px;margin:22px auto}
+select,button{font:inherit;padding:10px 14px;border:1px solid #becdd2;background:white;border-radius:9px;cursor:pointer}
+button:hover,button:focus{background:#124c51;color:white}
+progress{accent-color:#08786b;width:100%;height:8px}
+h1{font-size:30px}h2{font-size:22px;font-weight:500}small,p{color:#4e6773;overflow-wrap:anywhere}
+#msg{color:#a73320}hr{border:0;border-top:1px solid #dae2e3;margin:30px 0}
+</style>
+<header><b>AisleRank　/　搜索相关性复核</b><select id="split"><option value="test">测试集</option><option value="dev">开发集</option><option value="train">训练集</option></select></header>
+<main><small id="count"></small><progress value="0"></progress><h1></h1><p id="other"></p><hr><h2></h2><small id="source"></small></main>
+<footer><button>0　无关</button><button>1　弱相关</button><button>2　相关</button><button>3　完全符合</button><button>跳过 ↵</button></footer>
+<p>按数字键保存同组等级。商品信息不足时按回车跳过。</p><p id="msg" role="alert"></p>
+<script>
+const el=s=>document.querySelector(s)
+let item,busy=false
+async function move(grade){
+ if(busy)return
+ busy=true
+ el('#split').disabled=true
+ el('#msg').textContent=''
+ try{
+ if(grade<4&&item?.remaining){
+ const res=await fetch('/grade',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:item.index,grade})})
+ if(!res.ok)throw Error((await res.json()).detail)
+ }
+ const response=await fetch('/next?split='+el('#split').value+'&after='+(grade===4?item?.index??-1:-1))
+ item=await response.json()
+ el('#count').textContent='已完成 '+(item.total-item.remaining)+' / '+item.total+' 组'
+ el('progress').max=item.total||1
+ el('progress').value=item.total-item.remaining
+ el('h1').textContent=item.queries?.[0]??'复核完成'
+ el('#other').textContent=item.queries?.slice(1).join(' · ')??''
+ el('h2').textContent=item.title??''
+ el('#source').textContent=item.source?.join(' / ')??''
+ }catch(e){el('#msg').textContent=e.message}finally{busy=false;el('#split').disabled=false}
+}
+el('#split').onchange=()=>move()
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>move(i))
+document.onkeydown=e=>{if(e.repeat||e.target.tagName==='SELECT')return;if(/^[0-3]$/.test(e.key))move(+e.key);if(e.key==='Enter'){e.preventDefault();move(4)}}
+move()
+</script></html>

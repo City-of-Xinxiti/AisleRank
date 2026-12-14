@@ -1,0 +1,14 @@
+{
+  "late": {
+    "ndcg10": 0.7270043416910176,
+    "parameters": 17161
+  },
+  "late_distilled": {
+    "ndcg10": 0.7216200757851116,
+    "parameters": 17161
+  },
+  "sparse": {
+    "ndcg10": 0.710050616468561,
+    "parameters": 17161
+  }
+}

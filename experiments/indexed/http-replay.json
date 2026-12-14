@@ -1,0 +1,15 @@
+{
+  "strategy": "full-v1-indexed-vectors-8fe04ccbe04a-e022fc36dbf9",
+  "concurrency": 10,
+  "queries": 15,
+  "warm": {
+    "requests": 150,
+    "qps": 550.4522515959204,
+    "p95_ms": 23.35715500084916
+  },
+  "repeat": {
+    "requests": 150,
+    "qps": 745.4745964570642,
+    "p95_ms": 17.191179998917505
+  }
+}

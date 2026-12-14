@@ -49,6 +49,7 @@ def install_http_handlers(app: FastAPI, logger: logging.Logger) -> None:
                     message="Internal server error",
                 ),
             )
+        response.headers["X-Rank-Release"] = app.state.settings.release
         response.headers["X-Request-ID"] = request.state.request_id
         # Deliberately omit query strings, request bodies, settings, and credentials.
         logger.info(
@@ -60,10 +61,6 @@ def install_http_handlers(app: FastAPI, logger: logging.Logger) -> None:
             (time.perf_counter() - started) * 1000,
         )
         return response
-
-    @app.exception_handler(NotImplementedError)
-    async def unfinished(request: Request, exc: NotImplementedError) -> JSONResponse:
-        return error_response(request, 501, ErrorDetail(code="not_implemented", message=str(exc)))
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:

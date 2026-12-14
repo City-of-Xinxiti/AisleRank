@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "aislerank"
 version = "0.1.0"
-description = "AisleRank learning-oriented service skeleton"
+description = "AisleRank search and recommendation service"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -14,9 +14,16 @@ dependencies = [
   "pydantic>=2.10,<3",
   "pydantic-settings>=2.6,<3",
   "scikit-learn>=1.6,<2",
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
+vectors = ["faiss-cpu>=1.10","onnxruntime>=1.20","tokenizers>=0.21","lightgbm>=4.5"]
+operations = ["onnx>=1.17","grpcio>=1.70","grpcio-tools>=1.70","pyyaml>=6"]
+platform = ["redis>=5", "mlflow-skinny>=3","sqlalchemy>=2","alembic>=1.14", "psycopg[binary]>=3.2", "confluent-kafka>=2.5"]
+telemetry = ["prometheus-client>=0.21","opentelemetry-sdk>=1.30","opentelemetry-exporter-otlp-proto-http>=1.30"]
+experiments = ["torch>=2.6", "lightgbm>=4.5", "duckdb>=1.2", "pandas>=2.2", "pyarrow>=18", "faiss-cpu>=1.10", "onnxruntime>=1.20", "pillow>=11", "tokenizers>=0.21"]
+cache-test = ["fakeredis>=2"]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.9,<1"]
 
 [tool.hatch.build.targets.wheel]

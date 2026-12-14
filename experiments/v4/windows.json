@@ -1,0 +1,8 @@
+{
+  "events": 19000,
+  "windows": 2000,
+  "differences": 0,
+  "p95_lag_seconds": 1139.0,
+  "duplicate": 1000,
+  "late": 759
+}

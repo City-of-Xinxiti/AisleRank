@@ -1,0 +1,21 @@
+{
+  "score": {
+    "users": 193,
+    "hit10": 0.35233160621761656,
+    "ndcg10": 0.23222752194785942
+  },
+  "resolved": {
+    "users": 193,
+    "hit10": 0.35233160621761656,
+    "ndcg10": 0.21968354343032112
+  },
+  "reconstruction": 0.01018285658210516,
+  "unique_codes": 1935,
+  "collision_fraction": 0.355,
+  "utilization": [
+    0.9375,
+    0.90625,
+    1.0
+  ],
+  "invalid_constrained": 0
+}

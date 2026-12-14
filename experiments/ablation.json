@@ -1,0 +1,55 @@
+{
+  "counts": {
+    "dev": {
+      "no_exact": 0,
+      "zero_gain": 0
+    },
+    "test": {
+      "no_exact": 0,
+      "zero_gain": 0
+    },
+    "train": {
+      "no_exact": 0,
+      "zero_gain": 0
+    }
+  },
+  "dev": {
+    "all": {
+      "ndcg10": 0.76978,
+      "exact_recall10": 0.67478,
+      "exact_mrr10": 0.72026
+    },
+    "no_bm25": {
+      "ndcg10": 0.77294,
+      "exact_recall10": 0.67547,
+      "exact_mrr10": 0.7416
+    },
+    "no_tfidf": {
+      "ndcg10": 0.7665,
+      "exact_recall10": 0.66999,
+      "exact_mrr10": 0.71588
+    },
+    "lexical_only": {
+      "ndcg10": 0.77836,
+      "exact_recall10": 0.67943,
+      "exact_mrr10": 0.7491
+    },
+    "title1": {
+      "ndcg10": 0.7137,
+      "exact_recall10": 0.6108,
+      "exact_mrr10": 0.7141
+    },
+    "title2": {
+      "ndcg10": 0.71608,
+      "exact_recall10": 0.61307,
+      "exact_mrr10": 0.72423
+    }
+  },
+  "exact_pairs": {
+    "total": 1775,
+    "both": 1501,
+    "tf_only": 0,
+    "bm_only": 0,
+    "missed": 274
+  }
+}

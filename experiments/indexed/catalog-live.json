@@ -1,0 +1,436 @@
+{
+  "catalog_id": "2f53f73c61d6e9e6fd6e",
+  "records": 420510,
+  "edges": 221647,
+  "detail_checks": 150,
+  "queries": {
+    "吉他": {
+      "matches": 14401,
+      "bm25": [
+        "B07GZGQMBZ",
+        "B083HVHX4N",
+        "B0C7D1W5MW",
+        "B07SSBVXTT",
+        "B08CXWZCNK",
+        "B0828KS8KP",
+        "B08JPF3QF8",
+        "B083SBWZR2",
+        "B0772Q5Q7B",
+        "B076K9HCHH"
+      ],
+      "final": [
+        "B0BWPTCWM7",
+        "B0B4DB5QD5",
+        "B081NVT11M",
+        "B0BYPSNQYG",
+        "B01I8L5CZA",
+        "B07QQ2WZPX",
+        "B07Z3GVQFZ",
+        "B083FTGJ5Z",
+        "B07FNLCPVB",
+        "B00OGMD0VE"
+      ],
+      "first": "Best Choice Products 41in Beginner Acoustic Guitar Full Size All Wood Cutaway Guitar Starter Set Bundle with Case, Strap, Capo, Strings, Picks, Tuner - SoCal Green"
+    },
+    "吉他弦": {
+      "matches": 7573,
+      "bm25": [
+        "B08X5ZNJ25",
+        "B0138E81X2",
+        "B08DCRCC8R",
+        "B07PWHHDMP",
+        "B07KFVSNWK",
+        "B08DCQ7HRT",
+        "B07C2Q29Y4",
+        "B08JHY18GX",
+        "B08HGM4SHD",
+        "B08K2ZG5B8"
+      ],
+      "final": [
+        "B0BSGM6CQ9",
+        "B09BF8XDF4",
+        "B07GFH8NTB",
+        "B0BPJ4Q6FJ",
+        "B0BFKQ9QXD",
+        "B0BHG58G2F",
+        "B0BFKKVQZT",
+        "B0BTC9YJ2W",
+        "B007MY5BDI",
+        "B0BZTB9B4X"
+      ],
+      "first": "Ernie Ball Mondo Slinky Nickelwound Electric Guitar Strings 10.5-52 Gauge"
+    },
+    "吉他品丝": {
+      "matches": 143,
+      "bm25": [
+        "B075YP2LGS",
+        "B00C19ONBK",
+        "B08YNFYZHM",
+        "B017AKXDF6",
+        "B01GIE2SM4",
+        "B07RWR46JT",
+        "B00YB47R5W",
+        "B01N6G7CRV",
+        "B017AKXEXM",
+        "B01GIRHG0U"
+      ],
+      "final": [
+        "B07C927SSR",
+        "B00EQ25AJE",
+        "B087J3NBCR",
+        "B08YNFYZHM",
+        "B00EQ24XRY",
+        "B017GOTJPO",
+        "B00EQ25B7A",
+        "B086MNKDXY",
+        "B01GIE2SM4",
+        "B00YB47R5W"
+      ],
+      "first": "Guitar Fretwire, Guitar Fret Wires 20Pcs Brass Guitar Fret 2.0mm Fret Wire Set for Folk Wooden Guitars Accessory"
+    },
+    "麦克风": {
+      "matches": 10798,
+      "bm25": [
+        "B0BF9RD19Q",
+        "B07G8KGG44",
+        "B07D5MCM78",
+        "B09NM3ZSWH",
+        "B01DYJMQTQ",
+        "B01DYJMTOS",
+        "B0B1XW6LP6",
+        "B08S3GKTT4",
+        "B08CN4RP9W",
+        "B08CN2FCK8"
+      ],
+      "final": [
+        "B0C6H9T5T6",
+        "B08NVVLB16",
+        "B0C33RNB7L",
+        "B0BBG39TZ9",
+        "B09W5LPHBZ",
+        "B06ZYJ6SJZ",
+        "B09PH4DV67",
+        "B0BYXJ6JKZ",
+        "B0C3GQ311W",
+        "B09JTBPNDM"
+      ],
+      "first": "Blue Yeti USB Microphone for PC, Mac, Gaming, Recording, Streaming, Podcasting, Studio and Computer Condenser Mic with Blue VO!CE effects, 4 Pickup Patterns, Plug and Play – Blackout"
+    },
+    "麦克风支架": {
+      "matches": 3356,
+      "bm25": [
+        "B07RYVBMMN",
+        "B096NG2VKS",
+        "B08DKVGSHM",
+        "B08573G6FK",
+        "B08HN19B99",
+        "B08TMX7BHJ",
+        "B082WRX599",
+        "B07WHVGVMX",
+        "B074VGZLMF",
+        "B08F4Z3G5F"
+      ],
+      "final": [
+        "B08R5M2FGY",
+        "B019NY2PKG",
+        "B0BRSMGS2L",
+        "B09C5PQ93Y",
+        "B00LOAASPC",
+        "B015JTEBN8",
+        "B09BF1XQWJ",
+        "B07Z63HSZ3",
+        "B000MYIIRG",
+        "B00YJ5C46K"
+      ],
+      "first": "InnoGear Microphone Arm, Upgraded Mic Arm Microphone Stand Boom Suspension Stand with 3/8\" to 5/8\" Screw Adapter Clip for Blue Yeti Snowball, HyperX QuadCast SoloCast, Yeti x and other Mic, Large"
+    },
+    "麦克风必须无线": {
+      "matches": 4141,
+      "bm25": [
+        "B0BF9RD19Q",
+        "B07G8KGG44",
+        "B07D5MCM78",
+        "B09NM3ZSWH",
+        "B01DYJMQTQ",
+        "B01DYJMTOS",
+        "B0B1XW6LP6",
+        "B08S3GKTT4",
+        "B08CN4RP9W",
+        "B08CN2FCK8"
+      ],
+      "final": [
+        "B09W5LPHBZ",
+        "B09W4F2X6S",
+        "B09LLQ2VPK",
+        "B0BMLGLWM5",
+        "B09PRFYGCL",
+        "B07VSYFG26",
+        "B0CGVYSBQK",
+        "B0CH4H1B7R",
+        "B09PH53H9V",
+        "B00G3785WO"
+      ],
+      "first": "BONAOK Wireless Bluetooth Karaoke Microphone with Controllable LED Lights, 4-in-1 Portable Handheld Mic Speaker for All Smartphones, Birthday for Kids Adults All Age Q78 (Silver)"
+    },
+    "咖啡机": {
+      "matches": 56,
+      "bm25": [
+        "B074895T5J",
+        "B083TJGJ9P",
+        "B08THM2WVH",
+        "B08JG3ZPBQ",
+        "B08DN95MDM",
+        "B07RJQCPDK",
+        "B075QFXP6G",
+        "B07R77YH77",
+        "B00K52T518",
+        "B08ZLTJ9P5"
+      ],
+      "final": [
+        "B074N5BJNH",
+        "B07RS2GRG9",
+        "B088LJV8CD",
+        "B083GH1DBS",
+        "B06XK5H8V6",
+        "B00YRYTBXW",
+        "B01EIHP6UE",
+        "B01LX6R2R9",
+        "B07V3NJBPM",
+        "B01GQOQ6PG"
+      ],
+      "first": "Pour Over Coffee Maker, 2 in 1 Pour Over Coffee Dripper Glass Coffee Maker with Reusable Stainless Steel Coffee Filter and BPA-Free Borosilicate Glass Carafe by E-PRANCE (2-4 Cups/800ml)"
+    },
+    "咖啡滤纸": {
+      "matches": 896,
+      "bm25": [
+        "B08JG3ZPBQ",
+        "B079FTHP9D",
+        "B08F2CCFYG",
+        "B08B638KDV",
+        "B094VPVVFB",
+        "B09Q85GZ8W",
+        "B0BMX7Q9D8",
+        "B07KJZ693H",
+        "B01AWD9BJU",
+        "B09TQM1BFF"
+      ],
+      "final": [
+        "B07HMJYP7K",
+        "B0932ZTQHD",
+        "B07XTHJK2S",
+        "B09Z62CGBN",
+        "B07XJNY7XM",
+        "B08SLSK6Y3",
+        "B00126IUZI",
+        "B08TLWD42X",
+        "B0BWCL9WCH",
+        "B086VNKC7K"
+      ],
+      "first": "50Pcs Portable Coffee Filter Paper Bag Hanging Ear Drip Coffee Bag Single Serve Disposable Drip Coffee Filter Bag Perfect for Travel, Camping, Home, Office"
+    },
+    "洗面奶": {
+      "matches": 688,
+      "bm25": [
+        "B085Y1FL7D",
+        "B01MCW6NE8",
+        "B017HAT1N2",
+        "B0995477B6",
+        "B07RQKFN56",
+        "B01DA6YNM6",
+        "B09XBWSMNX",
+        "B00X918PRC",
+        "B08YN9N7D2",
+        "B00FZ7IHGC"
+      ],
+      "final": [
+        "B00BOUP0KA",
+        "B000REIM1S",
+        "B0787LHFYC",
+        "B00U2VQZC4",
+        "B01DZVM1P2",
+        "B0914JBBTV",
+        "B097LY3XHY",
+        "B07ZWKR77Q",
+        "B07G4PPF37",
+        "B0961MW5Y7"
+      ],
+      "first": "St. Ives Clarifying Facial Cleanser for clean and refreshed skin Green Tea 100% naturally sourced green tea extract"
+    },
+    "冰箱滤芯": {
+      "matches": 5004,
+      "bm25": [
+        "B06WGZTSJ7",
+        "B01N21JIYF",
+        "B08XPZN86K",
+        "B089W6SLX8",
+        "B07T8FZYSV",
+        "B08RP88LC7",
+        "B07Z7QK9PK",
+        "B07R5J6LZF",
+        "B07G2NGZ3Q",
+        "B07J54XX35"
+      ],
+      "final": [
+        "B075PT7N9L",
+        "B00UXG4WR8",
+        "B00VBP8QPO",
+        "B00UB38V2A",
+        "B009NWOUG6",
+        "B0B1CYSYQ1",
+        "B081FQ9ZF9",
+        "B01BIDPHYQ",
+        "B00CR1ZDUC",
+        "B07PNYLS9M"
+      ],
+      "first": "Everydrop by Whirlpool Ice and Water Refrigerator Filter 3, EDR3RXD1, Single-Pack"
+    },
+    "黑色假发": {
+      "matches": 3061,
+      "bm25": [
+        "B08QRJD5T1",
+        "B08FCC5V9J",
+        "B08T655LQ5",
+        "B07SCYQ9VC",
+        "B091D7WX3J",
+        "B08ZCPMWLN",
+        "B09B1N7CCG",
+        "B0BMX44JV4",
+        "B08C9XG92Y",
+        "B08GPKVV9V"
+      ],
+      "final": [
+        "B08BHSXPPY",
+        "B08LGFGZ4M",
+        "B086R12BXD",
+        "B08D3HBC3W",
+        "B087QXSHNY",
+        "B089Q6TWHV",
+        "B07S2DDZC4",
+        "B09CTHZTP4",
+        "B08QCXX6V2",
+        "B09NRFYH7V"
+      ],
+      "first": "ENTRANCED STYLES Long Straight Wig with Bangs Black Wigs for Women Synthetic Wig Fashion Heat Resistant Fiber Wig Natural Looking Daily Party Cosplay Wig"
+    },
+    "蓝牙耳机": {
+      "matches": 167,
+      "bm25": [
+        "B01N6338PW",
+        "B01L689WAS",
+        "B07D9BCBB1",
+        "B0168FR4DQ",
+        "B01CG20KBI",
+        "B073P4GC5L",
+        "B09P3H72S7",
+        "B08T76P8TT",
+        "B00X9GKWAU",
+        "B0777PTQBN"
+      ],
+      "final": [
+        "9609355048",
+        "B07BCMYHXN",
+        "B07T3G7L37",
+        "B00IX59D20",
+        "B09FPQ2MX3",
+        "B01F4YEXC2",
+        "B07CH5ND9L",
+        "B01N6338PW",
+        "B073P4GC5L",
+        "B0CC1FPZ5G"
+      ],
+      "first": "Wireless Earbuds for iPhone 8/8 Plus - WiFun Bluetooth Headphones Wireless with Mic/Charging Box for Galaxy S8/S7/S6/Note 8 - Twins Stereo V4.1 Bluetooth Headset Noise Canceling for Running (blue)"
+    },
+    "雅马哈吉他": {
+      "matches": 369,
+      "bm25": [
+        "B00F4EKSK4",
+        "B07BWR4W42",
+        "B00A4BLKPE",
+        "B00GS5MRGG",
+        "B000ARB2EG",
+        "B00MADE13W",
+        "B00PCL2C62",
+        "B001GM1Q2C",
+        "B000X3PDA6",
+        "B015KWMSCA"
+      ],
+      "final": [
+        "B01538FCGK",
+        "B07CZ3PNYB",
+        "B003UGCUFE",
+        "B093PZDB9W",
+        "B01J6N71G2",
+        "B0757Q45NK",
+        "B017XBSVHW",
+        "B07CZF27BG",
+        "B079NFFM1J",
+        "B01CYJRAGQ"
+      ],
+      "first": "Yamaha C40II Classical Guitar"
+    },
+    "电吉他": {
+      "matches": 14401,
+      "bm25": [
+        "B07GZGQMBZ",
+        "B08YR7VGMB",
+        "B07KJFV4XC",
+        "B07SKVGCWB",
+        "B08C2YWH61",
+        "B08BLBRK56",
+        "B087635RXR",
+        "B08CNKHL9P",
+        "B08FBYTYQV",
+        "B09NBV2L9P"
+      ],
+      "final": [
+        "B01N9V0GV5",
+        "B0002D00EQ",
+        "B07Z3GVQFZ",
+        "B075FW24C5",
+        "B075FSQFPY",
+        "B081NVT11M",
+        "B00A8NRH8C",
+        "B07J9JR6VP",
+        "B07D5TR3R2",
+        "B0BGQG84Y4"
+      ],
+      "first": "Full Size Hollow body Electric Guitar (Sunburst)"
+    },
+    "洗发水": {
+      "matches": 2769,
+      "bm25": [
+        "B08GMC48QF",
+        "B08CZTGQSL",
+        "B07MJTPQM7",
+        "B081GN6RYV",
+        "B01HZMCWV0",
+        "B09W4W3DDG",
+        "B09GBRMZ6K",
+        "B09KMC2HP7",
+        "B097BSKSQW",
+        "B096ZHF3Y8"
+      ],
+      "final": [
+        "B076MMPTZV",
+        "B07JJKSR3B",
+        "B0CDNZ7F2V",
+        "B00567821Q",
+        "B07KDNK11M",
+        "B097BSKSQW",
+        "B084BQHV6G",
+        "B077TBSVK8",
+        "B08B7YNT9L",
+        "B08B86SL5D"
+      ],
+      "first": "Living Proof Full Shampoo"
+    }
+  },
+  "first_ms": [
+    59.76010000449605,
+    152.67989000130905
+  ],
+  "repeat_ms": [
+    3.5022000083699822,
+    6.887840008130297
+  ]
+}

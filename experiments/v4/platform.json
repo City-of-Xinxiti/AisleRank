@@ -1,0 +1,60 @@
+{
+  "simulation": true,
+  "events": {
+    "events": 19000,
+    "windows": 2000,
+    "differences": 0,
+    "p95_lag_seconds": 1139.0,
+    "duplicate": 1000,
+    "late": 759
+  },
+  "split": {
+    "counts": [
+      2472,
+      2507,
+      5021
+    ],
+    "srm_p": 0.810017035544818
+  },
+  "drift": {
+    "0": 0,
+    "1": 100
+  },
+  "pointer_restore_ms": 1.2492999958340079,
+  "local": {
+    "timeout_fallback": true,
+    "1": {
+      "qps": 175.66954800937464,
+      "p95_ms": 8.756230013386812,
+      "errors": 0
+    },
+    "4": {
+      "qps": 189.09976928407306,
+      "p95_ms": 27.90810498117935,
+      "errors": 0
+    },
+    "8": {
+      "qps": 173.345299938356,
+      "p95_ms": 95.902290000231,
+      "errors": 0
+    }
+  },
+  "sharding": {
+    "1": {
+      "bytes_per_rank": 204800000000,
+      "expected_remote_vector_bytes_per_batch": 0.0
+    },
+    "2": {
+      "bytes_per_rank": 102400000000,
+      "expected_remote_vector_bytes_per_batch": 20971520.0
+    },
+    "4": {
+      "bytes_per_rank": 51200000000,
+      "expected_remote_vector_bytes_per_batch": 31457280.0
+    },
+    "8": {
+      "bytes_per_rank": 25600000000,
+      "expected_remote_vector_bytes_per_batch": 36700160.0
+    }
+  }
+}

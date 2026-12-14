@@ -1,6 +1,7 @@
 """Compose retrieval, hard filters, ordering and grouped presentation."""
 
 import hashlib
+import sqlite3
 from collections import Counter
 from threading import Lock
 
@@ -8,7 +9,12 @@ from fastapi import HTTPException
 
 from aislerank.config import Settings
 from aislerank.data.catalog import load_catalog
-from aislerank.retrieval.query import normalize_keyword_query
+from aislerank.recommendation.recommender import Feedback, Recommender, interactions
+from aislerank.retrieval.elastic import Elastic
+from aislerank.retrieval.hybrid import BM25, Hybrid
+from aislerank.retrieval.indexed import Indexed
+from aislerank.retrieval.query import accepts, parse
+from aislerank.retrieval.relations import OPTIONS, classify, complete, relation
 from aislerank.retrieval.tfidf import TfidfRetriever
 from aislerank.schemas.catalog import (
     Product,
@@ -25,8 +31,38 @@ class ProductService:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self._lock = Lock()
-        self._products: tuple[Product, ...] = ()
-        self._retriever: TfidfRetriever | None = None
+        self.cache = None
+        artifacts = [
+            p
+            for p in (
+                settings.ranker_path,
+                settings.feedback_model,
+                settings.tower_path,
+                settings.neural_dir / "cross.pt" if settings.neural_dir else None,
+            )
+            if p and p.is_file()
+        ]
+        version = hashlib.sha256()
+        for path in artifacts:
+            with path.open("rb") as f:
+                version.update(hashlib.file_digest(f, "sha256").digest())
+        self.strategy = "-".join(
+            [
+                settings.release,
+                settings.engine,
+                "vectors" if settings.vector_root else "lexical",
+                version.hexdigest()[:12],
+            ]
+        )
+        if settings.redis_url:
+            from aislerank.services.cache import SearchCache
+
+            self.cache = SearchCache(settings.redis_url, self.strategy)
+        self._queries = Counter()
+        self._products: tuple[Product, ...] | Indexed = ()
+        self._retriever: TfidfRetriever | BM25 | Hybrid | Elastic | Indexed | None = None
+        self.feedback = Feedback(settings.feedback_db)
+        self._recommender = None
         self._catalog_id = settings.catalog_id
         self._by_id: dict[str, list[int]] = {}
 
@@ -36,6 +72,8 @@ class ProductService:
 
     @property
     def record_count(self) -> int:
+        if isinstance(self._products, Indexed):
+            return self._products.count
         return len(self._products)
 
     def _ensure_loaded(self) -> None:
@@ -43,6 +81,57 @@ class ProductService:
             return
         with self._lock:
             if self.ready:
+                return
+            if self.settings.engine == "indexed":
+                if not self.settings.index_path:
+                    raise HTTPException(503, "请配置商品索引路径。")
+                try:
+                    from aislerank.ranking.feedback import load_weights
+
+                    index = Indexed(self.settings.index_path)
+                    if self.settings.vector_root:
+                        index.prepare()
+                        from aislerank.retrieval.catalog_vectors import CatalogVectors
+
+                        index.vectors = CatalogVectors(index, self.settings)
+                        index.vector_recommendations = self.settings.vector_recommendations
+                        self.strategy += (
+                            "-"
+                            + index.vectors.version
+                            + ("-adaptive" if self.settings.adaptive_fusion else "")
+                        )
+                        index.vectors.timer = getattr(self, "stage_timer", None)
+                        if self.cache:
+                            self.cache.release = self.strategy
+                    index.stage_timer = getattr(self, "stage_timer", None)
+                    if self.settings.segment_root:
+                        import json
+
+                        import lightgbm as lgb
+
+                        root = self.settings.segment_root
+                        data = json.loads((root / "segment-popular.json").read_text())
+                        model = lgb.Booster(model_file=str(root / "segment-model.txt"))
+                        if (
+                            data["catalog"] != index.catalog_id
+                            or model.num_feature() != 8
+                            or not index.vectors
+                        ):
+                            raise ValueError("Invalid segment model snapshot")
+                        index.segment = model, data["counts"]
+                    index.weights = load_weights(self.settings.feedback_model, index.catalog_id)
+                except (
+                    ValueError,
+                    TypeError,
+                    OSError,
+                    sqlite3.Error,
+                    ImportError,
+                    RuntimeError,
+                ) as exc:
+                    raise HTTPException(503, "请检查商品索引和排序模型。") from exc
+                self._products = index
+                self._catalog_id = index.catalog_id
+                self._retriever = index
                 return
             paths = list(self.settings.catalog_paths)
             if self.settings.catalog_path is not None:
@@ -61,8 +150,24 @@ class ProductService:
                 raise HTTPException(503, "商品目录加载失败，请检查文件和元数据格式。") from exc
             if not products:
                 raise HTTPException(503, "商品目录没有有效商品记录。")
-            retriever = TfidfRetriever()
-            retriever.fit(products)
+            match self.settings.engine:
+                case "hybrid":
+                    retriever = Hybrid(
+                        self.settings.neural_dir,
+                        self.settings.ranker_path,
+                        self.settings.multilingual_dir,
+                        adaptive=self.settings.adaptive_fusion,
+                    )
+                case "bm25":
+                    retriever = BM25()
+                case "elastic":
+                    retriever = Elastic(self.settings.elastic_url)
+                case _:
+                    retriever = TfidfRetriever()
+            try:
+                retriever.fit(products)
+            except (OSError, RuntimeError, ImportError) as exc:
+                raise HTTPException(503, "搜索索引加载失败。") from exc
             by_id: dict[str, list[int]] = {}
             digest = hashlib.sha256()
             for index, product in enumerate(products):
@@ -74,23 +179,131 @@ class ProductService:
             self._catalog_id = (
                 self.settings.catalog_id
                 if self.settings.catalog_id != "unconfigured"
-                else f"tfidf-{digest.hexdigest()[:16]}"
+                else f"catalog-{digest.hexdigest()[:16]}"
             )
             # Publish the complete index last; other requests never see a partial build.
             self._retriever = retriever
 
-    def search_products(self, request: SearchRequest) -> SearchResponse:
+    def search_products(self, request: SearchRequest, *, shadow=False) -> SearchResponse:
+        if not shadow and request.page == 1 and not request.group_id and request.query in OPTIONS:
+            with self._lock:
+                self._queries[request.query] += 1
+        if self.cache and not request.user_id:
+            self._ensure_loaded()
+            return self.cache.read_through(self._catalog_id, request, self._search)
+        return self._search(request)
+
+    def suggest(self, prefix, limit):
+        return complete(prefix, self._queries, limit)
+
+    def _search(self, request: SearchRequest) -> SearchResponse:
         try:
-            query = normalize_keyword_query(request.query)
+            intent = parse(
+                request.query,
+                self.settings.multilingual_dir is not None and self.settings.engine == "hybrid",
+            )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         self._ensure_loaded()
         assert self._retriever is not None
+        if isinstance(self._retriever, Indexed):
+            token = self._catalog_id + "." + self.strategy
+            lexical = request.page_strategy == token + ".fallback"
+            if request.page_strategy and request.page_strategy not in {token, token + ".fallback"}:
+                raise HTTPException(409, "商品列表已更新，请重新搜索。")
+            if self._retriever.vectors:
+                from aislerank.retrieval.catalog_vectors import SemanticUnavailable
+
+                try:
+                    page = self._retriever.page_candidates(intent, request, lexical)
+                except SemanticUnavailable as exc:
+                    if request.page_strategy:
+                        raise HTTPException(503, "请稍后重试加载此页。") from exc
+                    lexical = True
+                    page = self._retriever.page_candidates(intent, request, True)
+            else:
+                page = self._retriever.page_candidates(intent, request)
+            ranked, labels, totals, visible = page
+            alternatives = Counter(labels)
+        else:
+            ranked, alternatives = self._memory_candidates(request, intent)
+            totals = Counter(candidate.product_id for candidate in ranked)
+            visible = []
+            counts: Counter[str] = Counter()
+            for candidate in ranked:
+                if (
+                    request.group_id is None
+                    and counts[candidate.product_id] >= request.per_group_limit
+                ):
+                    continue
+                visible.append(candidate)
+                counts[candidate.product_id] += 1
+        offset = (request.page - 1) * request.top_k
+        selected = visible[offset : offset + request.top_k]
+        if request.user_id and request.sort == "relevance":
+            recent = self.feedback.recent(request.user_id)
+            if recent:
+                from aislerank.recommendation.profile import personalize
+
+                if isinstance(self._retriever, Indexed):
+                    history = {p: self._retriever.indices(p) for p in recent}
+                    selected = personalize(
+                        selected, self._products, recent, {p: v for p, v in history.items() if v}
+                    )
+                else:
+                    selected = personalize(selected, self._products, recent, self._by_id)
+        cards = (
+            self._products.cards(tuple(c.row_index for c in selected))
+            if isinstance(self._products, Indexed)
+            else [self._products[c.row_index] for c in selected]
+        )
+        items = [
+            card.model_copy(update={"score": c.score})
+            for card, c in zip(cards, selected, strict=True)
+        ]
+        strategy = self.strategy
+        page_strategy = None
+        if isinstance(self._retriever, Indexed):
+            if lexical:
+                strategy += ".fallback"
+            page_strategy = self._catalog_id + "." + strategy
+        return SearchResponse(
+            page_strategy=page_strategy,
+            strategy=strategy,
+            catalog_id=self._catalog_id,
+            query=request.query,
+            items=items,
+            suggestions=[name for name, _ in alternatives.most_common(4)]
+            if not ranked and not request.group_id
+            else [],
+            groups=[
+                SearchGroup(product_id=product_id, total_matches=totals[product_id])
+                for product_id in dict.fromkeys(item.product_id for item in items)
+            ],
+            total_matches=len(ranked),
+            total_groups=len(totals),
+            visible_total=len(visible),
+            page=request.page,
+            has_more=offset + len(selected) < len(visible),
+        )
+
+    def _memory_candidates(self, request, intent):
+        query = intent.query
+        assert self._retriever is not None
         # Score all positive matches before truncating so budget/grouping cannot hide
         # eligible records below the initial Top-K.
+        target = classify(query)
+        alternatives = Counter()
         ranked = []
         for candidate in self._retriever.search(query, top_k=None):
             product = self._products[candidate.row_index]
+            eligible, label = relation(target, product.title)
+            if not eligible:
+                if label and not target.accessory:
+                    alternatives[label] += 1
+                continue
+            if not accepts(product, intent):
+                continue
             if request.group_id is not None and product.product_id != request.group_id:
                 continue
             if request.currency is not None and product.currency != request.currency:
@@ -123,34 +336,9 @@ class ProductService:
                     candidate.row_index,
                 )
             )
-        totals = Counter(candidate.product_id for candidate in ranked)
-        visible = []
-        counts: Counter[str] = Counter()
-        for candidate in ranked:
-            if request.group_id is None and counts[candidate.product_id] >= request.per_group_limit:
-                continue
-            visible.append(candidate)
-            counts[candidate.product_id] += 1
-        offset = (request.page - 1) * request.top_k
-        selected = visible[offset : offset + request.top_k]
-        items = [
-            self._products[candidate.row_index].model_copy(update={"score": candidate.score})
-            for candidate in selected
-        ]
-        return SearchResponse(
-            catalog_id=self._catalog_id,
-            query=request.query,
-            items=items,
-            groups=[
-                SearchGroup(product_id=product_id, total_matches=totals[product_id])
-                for product_id in dict.fromkeys(item.product_id for item in items)
-            ],
-            total_matches=len(ranked),
-            total_groups=len(totals),
-            visible_total=len(visible),
-            page=request.page,
-            has_more=offset + len(selected) < len(visible),
-        )
+        elif isinstance(self._retriever, Hybrid):
+            ranked = self._retriever.rank(query, ranked)
+        return ranked, alternatives
 
     def get_product(
         self,
@@ -161,7 +349,11 @@ class ProductService:
         if (source_dataset is None) != (source_record_id is None):
             raise HTTPException(422, "source_dataset 和 source_record_id 必须一起传递。")
         self._ensure_loaded()
-        indices = self._by_id.get(product_id, [])
+        indices = (
+            self._retriever.indices(product_id)
+            if isinstance(self._retriever, Indexed)
+            else self._by_id.get(product_id, [])
+        )
         if source_dataset is not None:
             indices = [
                 index
@@ -175,6 +367,48 @@ class ProductService:
             raise HTTPException(404, "未找到该商品或指定来源记录。")
         return ProductResponse(catalog_id=self._catalog_id, item=self._products[indices[0]])
 
+    def recommendation_mode(self, user_id):
+        from aislerank.services.releases import assignment
+
+        if self.settings.segment_root and self.settings.engine == "indexed":
+            return "segment"
+        return assignment(
+            user_id,
+            "itemcf-v1",
+            {
+                "itemcf": self.settings.itemcf_percent,
+                "multi_interest": self.settings.multi_interest_percent,
+            },
+        )
+
     def recommend_products(self, request: RecommendationRequest) -> RecommendationResponse:
-        """TODO A-05: implement recommendations and an explicit cold-start strategy."""
-        raise NotImplementedError("A-05: implement recommendations and cold start")
+        self._ensure_loaded()
+        if isinstance(self._retriever, Indexed):
+            items = self._retriever.recommend(
+                self.feedback.recent(request.user_id),
+                request.top_k,
+                self.recommendation_mode(request.user_id),
+            )
+            return RecommendationResponse(
+                user_id=request.user_id, catalog_id=self._catalog_id, items=items
+            )
+        with self._lock:
+            if self._recommender is None:
+                path = self.settings.review_events
+                try:
+                    self._recommender = Recommender(
+                        self._products, interactions(path) if path else ()
+                    )
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    raise HTTPException(503, "推荐数据加载失败。") from exc
+        ids = self._recommender.recommend(
+            request.user_id,
+            request.top_k,
+            self.feedback.recent(request.user_id),
+            self.recommendation_mode(request.user_id),
+        )
+        return RecommendationResponse(
+            user_id=request.user_id,
+            catalog_id=self._catalog_id,
+            items=[self._recommender.catalog[p] for p in ids],
+        )

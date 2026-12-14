@@ -1,0 +1,12 @@
+{
+  "device": "cuda",
+  "partitions": 4,
+  "counts": [
+    7104,
+    2992,
+    3105,
+    3183
+  ],
+  "max_error": 0.0,
+  "comparison_seconds": 0.19022439999389462
+}

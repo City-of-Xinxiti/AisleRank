@@ -1,0 +1,90 @@
+{
+  "python": "3.12.16",
+  "packages": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "duckdb": "2.0.1",
+    "torch": "2.15.0",
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.10.0",
+    "faiss-cpu": "1.16.1",
+    "onnxruntime": "1.32.0",
+    "tokenizers": "0.23.3",
+    "mlflow-skinny": "3.18.1"
+  },
+  "files": [
+    {
+      "path": "esci/products.parquet",
+      "url": "https://media.githubusercontent.com/media/amazon-science/esci-data/main/shopping_queries_dataset/shopping_queries_dataset_products.parquet",
+      "sha256": "25124442d064d64b26f74082d6fa09438d679efc0c183cf28d19064a2b65a265",
+      "size": 1108857465
+    },
+    {
+      "path": "esci/examples.parquet",
+      "url": "https://media.githubusercontent.com/media/amazon-science/esci-data/main/shopping_queries_dataset/shopping_queries_dataset_examples.parquet",
+      "sha256": "4a735b693b4a424a6fc67f5be6e4c811495c488bbf66d02a602d308b2744263a",
+      "size": 51286808
+    },
+    {
+      "path": "criteo/day.parquet",
+      "url": "https://huggingface.co/datasets/criteo/CriteoClickLogs/resolve/main/data/day=2015-02-15/part-00015-99c339d5-fbac-4110-9dcf-75453a61a5c1.c000.snappy.parquet",
+      "sha256": "28e364447b86a1430431fe042a005effabd856348fe29c82ef4700f6ae8ceccc",
+      "size": 97084253
+    },
+    {
+      "path": "criteo/attribution.tsv.gz",
+      "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset/resolve/main/criteo_attribution_dataset.tsv.gz",
+      "sha256": "9d75cad68d397c9da166961169923300b4549d44619cd0df051ffcad58775392",
+      "size": 16777216
+    },
+    {
+      "path": "clip/tokenizer.json",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/tokenizer.json",
+      "sha256": "f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd",
+      "size": 2224119
+    },
+    {
+      "path": "clip/onnx/model_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/model_quantized.onnx",
+      "sha256": "0898a3facfdb27f0a041e57649b4989cfd094e4a0040d6ae75ed69917dfc7328",
+      "size": 153695702
+    },
+    {
+      "path": "multilingual/tokenizer.json",
+      "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/tokenizer.json",
+      "sha256": "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441",
+      "size": 17082913
+    },
+    {
+      "path": "multilingual/onnx/model_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx",
+      "sha256": "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc",
+      "size": 118308126
+    },
+    {
+      "path": "bge-small-en-v1.5/tokenizer.json",
+      "url": "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/main/tokenizer.json",
+      "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "size": 711396
+    },
+    {
+      "path": "bge-small-en-v1.5/onnx/model_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/main/onnx/model_quantized.onnx",
+      "sha256": "6c9c6101a956d62dfb5e7190c538226c0c5bb9cb27b651234b6df063ee7dbfe4",
+      "size": 34014426
+    },
+    {
+      "path": "bert-base-uncased/tokenizer.json",
+      "url": "https://huggingface.co/Xenova/bert-base-uncased/resolve/main/tokenizer.json",
+      "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "size": 711396
+    },
+    {
+      "path": "bert-base-uncased/onnx/model_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/bert-base-uncased/resolve/main/onnx/model_quantized.onnx",
+      "sha256": "f2c1ce78f723dfa260bf743c56596ddd5097e45081cdffa24820aab900855ed0",
+      "size": 110848579
+    }
+  ]
+}

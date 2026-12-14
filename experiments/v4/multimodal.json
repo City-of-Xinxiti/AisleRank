@@ -1,0 +1,24 @@
+{
+  "pairs": 48,
+  "paired_image_top1": 0.4375,
+  "text": 0.8333333333333334,
+  "images": 0.75,
+  "fusion": 0.875,
+  "held_out": {
+    "All_Beauty": {
+      "alpha": 0.5,
+      "count": 16,
+      "accuracy": 0.8125
+    },
+    "Appliances": {
+      "alpha": 0.0,
+      "count": 16,
+      "accuracy": 0.6875
+    },
+    "Musical_Instruments": {
+      "alpha": 0.25,
+      "count": 16,
+      "accuracy": 0.8125
+    }
+  }
+}

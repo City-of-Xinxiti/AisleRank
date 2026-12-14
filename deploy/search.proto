@@ -1,0 +1,13 @@
+syntax = "proto3";
+package aisle.rank;
+service Retrieval {
+  rpc Search (Query) returns (Results);
+}
+message Query {
+  string q = 1;
+  int32 top_k = 2;
+}
+message Results {
+  repeated string product_ids = 1;
+  string catalog_id = 2;
+}

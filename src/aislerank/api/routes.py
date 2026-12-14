@@ -1,10 +1,11 @@
-"""HTTP contracts only. Business execution belongs in services and learning modules."""
+from typing import Annotated, Literal
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from pydantic import Field
 
 from aislerank.schemas.catalog import (
+    ContractModel,
+    NonEmptyText,
     ProductResponse,
     RecommendationRequest,
     RecommendationResponse,
@@ -26,9 +27,27 @@ Service = Annotated[ProductService, Depends(get_product_service)]
 
 # Register the fixed search route before /products/{product_id}.
 @router.get("/products/search", response_model=SearchResponse)
-def search_products(params: Annotated[SearchQuery, Query()], service: Service) -> SearchResponse:
+def search_products(
+    http: Request, params: Annotated[SearchQuery, Query()], service: Service
+) -> SearchResponse:
     request = SearchRequest(query=params.q, **params.model_dump(exclude={"q"}))
-    return service.search_products(request)
+    from time import perf_counter
+
+    start = perf_counter()
+    shadow = http.headers.get("X-Rank-Shadow") == "1"
+    result = service.search_products(request, shadow=shadow)
+    if hasattr(http.app.state, "search_strategy"):
+        http.app.state.search_strategy.labels(
+            result.strategy, "shadow" if shadow else "primary"
+        ).observe(perf_counter() - start)
+    if hasattr(http.app.state, "search_hits"):
+        http.app.state.search_hits.observe(result.total_matches)
+    return result
+
+
+@router.get("/products/suggestions")
+def suggestions(service: Service, q: str = "", limit: int = Query(default=6, ge=1, le=10)):
+    return {"suggestions": service.suggest(q, limit)}
 
 
 @router.get("/products/{product_id}", response_model=ProductResponse)
@@ -44,6 +63,55 @@ def get_product(
 @router.get("/recommendations", response_model=RecommendationResponse)
 def recommend_products(
     params: Annotated[RecommendationRequest, Query()],
+    http: Request,
+    response: Response,
     service: Service,
 ) -> RecommendationResponse:
-    return service.recommend_products(params)
+    response.headers["X-Rank-Variant"] = service.recommendation_mode(params.user_id)
+    result = service.recommend_products(params)
+    if hasattr(http.app.state, "variants"):
+        http.app.state.variants.labels(response.headers["X-Rank-Variant"]).observe(
+            len(result.items)
+        )
+    return result
+
+
+class Event(ContractModel):
+    event_id: NonEmptyText
+    user_id: NonEmptyText
+    product_id: NonEmptyText
+    request_id: NonEmptyText
+    position: int = Field(ge=1)
+    kind: Literal["impression", "click", "favorite", "view", "cart", "purchase"]
+    event_time: int | None = Field(default=None, ge=0, le=253402300799)
+    experiment: NonEmptyText | None = None
+    search_query: NonEmptyText | None = Field(default=None, max_length=512)
+    source_dataset: NonEmptyText | None = None
+    source_record_id: NonEmptyText | None = None
+    catalog_id: NonEmptyText | None = None
+
+
+@router.post("/events")
+def record_event(event: Event, service: Service, http: Request):
+    import time
+
+    if event.event_time is not None and hasattr(http.app.state, "event_lag"):
+        http.app.state.event_lag.observe(max(0, time.time() - event.event_time))
+    response = service.get_product(event.product_id, event.source_dataset, event.source_record_id)
+    if event.catalog_id and event.catalog_id != response.catalog_id:
+        from fastapi import HTTPException
+
+        raise HTTPException(409, "商品目录已更新，请重新搜索。")
+    vector = None
+    if event.search_query and event.source_dataset and event.catalog_id:
+        from aislerank.retrieval.indexed import rank_features
+        from aislerank.retrieval.query import parse
+
+        try:
+            query = parse(event.search_query, multilingual=True).query
+        except ValueError:
+            query = None
+        if query:
+            item = response.item
+            vector = rank_features(query, item.title, item.average_rating, item.rating_number)
+    return {"recorded": service.feedback.record(event, vector)}

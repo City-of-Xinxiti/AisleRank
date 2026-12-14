@@ -1,0 +1,230 @@
+{
+  "吉他": {
+    "dictionary_bm25": [
+      "B087QW7BV7",
+      "B07R2K6S3B",
+      "B07GZGQMBZ",
+      "B07C927SSR",
+      "B07CJYFJY6",
+      "B09RF53R4C",
+      "B0897VV65F",
+      "B00UWB688A",
+      "B0BD3GJ8ZV",
+      "B08B66S279"
+    ],
+    "direct_vector": [
+      "B01E7V0K0W",
+      "B000EEHL7M",
+      "B073XTK3PZ",
+      "B00451ESFS",
+      "B07634L7P4",
+      "B000HG2CW6",
+      "B08P5PPPJM",
+      "B002JCSQ6W",
+      "B000S5JGMU",
+      "B007TFZ6GC"
+    ],
+    "dictionary_vector": [
+      "B01E7V0K0W",
+      "B073XTK3PZ",
+      "B000S5JGMU",
+      "B08P5PPPJM",
+      "B000EEHL7M",
+      "B002JCSQ6W",
+      "B0989C16GF",
+      "B00451ESFS",
+      "B07634L7P4",
+      "B007EYHU2Q"
+    ]
+  },
+  "麦克风支架": {
+    "dictionary_bm25": [
+      "B01M4NEAVH",
+      "B01DA4I8TW",
+      "B07KYDKLK1",
+      "B093LRJ49C",
+      "B0BB98M4BQ",
+      "B006Q4N8YE",
+      "B0BBTDVJT7",
+      "B000ZLV5CQ",
+      "B0BLLDYSL7",
+      "B07CMYY6CF"
+    ],
+    "direct_vector": [
+      "B000ZLV5CQ",
+      "B084DVD1G6",
+      "B008668OAI",
+      "B0018S7F60",
+      "B00V92Y6EY",
+      "B0BB98M4BQ",
+      "B01M4NEAVH",
+      "B00ZH1XQ0S",
+      "B0054CP608",
+      "B0006FHBYM"
+    ],
+    "dictionary_vector": [
+      "B01M4NEAVH",
+      "B000ZLV5CQ",
+      "B0BB98M4BQ",
+      "B01DA4I8TW",
+      "B07KYDKLK1",
+      "B0018S7F60",
+      "B008668OAI",
+      "B084DVD1G6",
+      "B0C5BMZ1K9",
+      "B006Q4N8YE"
+    ]
+  },
+  "咖啡机": {
+    "dictionary_bm25": [
+      "B07M7354XV",
+      "B00M5SRPCG",
+      "B00D7K7CQ0",
+      "B079YBT2LJ",
+      "B09GBMK9QG",
+      "B083Q6Y54F",
+      "B00RWU4QZG",
+      "B000XDP3AG",
+      "B09DD2LZBY",
+      "B0BM9KVBQX"
+    ],
+    "direct_vector": [
+      "B01N9U431F",
+      "B0B4J3NPWJ",
+      "B079YBT2LJ",
+      "B0B11TPLM2",
+      "B06XQKCYTG",
+      "B07PTRTN2K",
+      "B09ZYKYFGC",
+      "B07M7354XV",
+      "B0BN3SXQTS",
+      "B083LKGQ9P"
+    ],
+    "dictionary_vector": [
+      "B01N9U431F",
+      "B079YBT2LJ",
+      "B0B4J3NPWJ",
+      "B07M7354XV",
+      "B00D7K7CQ0",
+      "B08BYJRCKF",
+      "B00IU2Y4SE",
+      "B07PTRTN2K",
+      "B09ZYKYFGC",
+      "B010680YS8"
+    ]
+  },
+  "冰箱滤芯": {
+    "dictionary_bm25": [
+      "B09BKRQXJR",
+      "B00UTC2YOY",
+      "B0753M2PBC",
+      "B00YD32MBK",
+      "B07R747PMD",
+      "B00YD33QME",
+      "B00SNF5NMY",
+      "B018K8UZL2",
+      "B0725QRPNW",
+      "B07CPY3X2X"
+    ],
+    "direct_vector": [
+      "B00L9G30Y2",
+      "B00YTV4RIC",
+      "B00SNF5NMY",
+      "B06ZYYGX8C",
+      "B002ZNE5HY",
+      "B00PAFVAI6",
+      "B00U7XR54E",
+      "B00UTC2YOY",
+      "B071H2X69R",
+      "B00YTVIFTE"
+    ],
+    "dictionary_vector": [
+      "B00SNF5NMY",
+      "B00L9G30Y2",
+      "B00UTC2YOY",
+      "B00YD32MBK",
+      "B0725QRPNW",
+      "B00YD3CDG4",
+      "B0824ZH82J",
+      "B083VY75LQ",
+      "B01J4KHYRS",
+      "B002ZNE5HY"
+    ]
+  },
+  "化妆刷": {
+    "dictionary_bm25": [
+      "B07GS93SMP",
+      "B00V7Z35Z4",
+      "B08CSHLLLG",
+      "B08PQC8LQ2",
+      "B00T5KQAUU",
+      "B07DQ4QD6D",
+      "B07FKB1LRD",
+      "B082245PK2",
+      "B01H837M70",
+      "B07MDHZTTX"
+    ],
+    "direct_vector": [
+      "B00FA2XPY6",
+      "B07S1CJMS8",
+      "B07JVW6ZTF",
+      "B07SGNZ86V",
+      "B08PQC8LQ2",
+      "B010EG2JOE",
+      "B01DMQKRWE",
+      "B00028NLKG",
+      "B07FB68DNX",
+      "B09MD16SW6"
+    ],
+    "dictionary_vector": [
+      "B07GS93SMP",
+      "B00FA2XPY6",
+      "B08PQC8LQ2",
+      "B08JTH7FVD",
+      "B01MQLTBRC",
+      "B079BHMD46",
+      "B00V7Z35Z4",
+      "B072JG9WW8",
+      "B01IW03FLU",
+      "B07FKB1LRD"
+    ]
+  },
+  "洗面奶": {
+    "dictionary_bm25": [
+      "B0006ULJVI",
+      "B073RBSXY9",
+      "B00WEN2SXS",
+      "B07PV3R2Y4",
+      "B07GTQVVDJ",
+      "B01LCXJG26",
+      "B076WP4F1V",
+      "B076WQZGPM",
+      "B07HPC9TLX",
+      "B01KB8R3NW"
+    ],
+    "direct_vector": [
+      "B017J17QQ8",
+      "B07BDGSMB5",
+      "B07BQZRMWL",
+      "B07ZHGNPZM",
+      "B01AY5GS7E",
+      "B004MSZM7M",
+      "B01LCXJG26",
+      "B01663ASGU",
+      "B07R7YWQKW",
+      "B07FB68DNX"
+    ],
+    "dictionary_vector": [
+      "B01LCXJG26",
+      "B002YTQ6LW",
+      "B08T1F96CQ",
+      "B005459HKA",
+      "B00T5K1924",
+      "B01HP14VVU",
+      "B07MXR5PNQ",
+      "B01NH36C9I",
+      "B09Y42Z56L",
+      "B087QLCGJW"
+    ]
+  }
+}
