@@ -102,6 +102,19 @@ class CatalogVectors:
 
             self.titles = Titles(index, settings.vector_root, settings.tower_path)
             self.titles.lookup = lru_cache(256)(self.titles.lookup)
+        from aislerank.services.online import Online
+
+        self.remote = Online(settings.triton_url) if settings.triton_url else None
+        self.elastic = Online(settings.elastic_url) if settings.elastic_candidates else None
+        if self.remote:
+            self.version += "-triton1"
+            if settings.triton_digest:
+                self.version += "-" + settings.triton_digest
+            if self.titles:
+                self.titles.remote = self.remote
+        if self.elastic:
+            self.version += "-es"
+        self.catalog = index.catalog_id
         self.ranker = None
         self.cross = None
         if settings.ranker_path:
@@ -110,7 +123,7 @@ class CatalogVectors:
             self.ranker = lgb.Booster(model_file=str(settings.ranker_path))
             if self.ranker.num_feature() not in (9, 15):
                 raise ValueError("Expected catalog ranker")
-        if settings.neural_dir:
+        if settings.neural_dir and not self.remote:
             import torch
 
             from aislerank.ranking.encoders import CrossEncoder
@@ -159,7 +172,8 @@ class CatalogVectors:
             self.retry_at = 0
         vec, en = outputs[0]
         _, multi = outputs[1]
-        votes = {}
+        from aislerank.ranking.pipeline import fuse
+
         channels = {"bge": en, "multilingual": multi}
         if self.titles:
             channels["tfidf"], channels["tower"] = outputs[2]
@@ -179,10 +193,12 @@ class CatalogVectors:
                 k: dict(list(v.items())[:n])
                 for (k, v), n in zip(channels.items(), limits, strict=False)
             }
-        for channel in channels.values():
-            for rank, key in enumerate(channel):
-                votes[key] = votes.get(key, 0) + 60 / (60 + rank)
-        return vec, votes, channels
+        if getattr(self, "elastic", None):
+            try:
+                channels["elastic"] = self.elastic.lexical(self.catalog, query)
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+                raise SemanticUnavailable() from exc
+        return vec, fuse(channels), channels
 
     def rerank(self, query, vec, head):
         if self.ranker and head:
@@ -200,7 +216,23 @@ class CatalogVectors:
                 (score + 0.12 * float(p), row) for (score, row), p in zip(head, pred, strict=True)
             ]
         head.sort(key=lambda pair: (-pair[0], pair[1][0]))
-        if self.cross and head:
+        if self.remote and head:
+            from aislerank.ranking.encoders import encode
+
+            top = head[:50]
+            try:
+                scores = self.remote.infer(
+                    "rank_cross",
+                    q=np.asarray([encode(query, 8)] * len(top)),
+                    d=np.asarray([encode(r[2], 20) for _, r in top]),
+                ).ravel()
+            except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+                raise SemanticUnavailable() from exc
+            head[:50] = sorted(
+                [(s + 0.05 * float(p), row) for (s, row), p in zip(top, scores, strict=True)],
+                key=lambda x: (-x[0], x[1][0]),
+            )
+        elif self.cross and head:
             import torch
 
             from aislerank.ranking.encoders import encode

@@ -19,11 +19,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         service = app.state.service
-        if settings.engine == "indexed" and settings.vector_root:
+        if settings.engine == "indexed" and (settings.vector_root or settings.preload_index):
             service._ensure_loaded()
         try:
             yield
         finally:
+            if settings.postgres_dsn:
+                service.feedback.engine.dispose()
             vectors = getattr(service._retriever, "vectors", None)
             if vectors:
                 vectors.pool.shutdown(wait=True)
@@ -39,6 +41,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.service = ProductService(settings)
+    if settings.postgres_dsn:
+        from fastapi.responses import JSONResponse
+        from sqlalchemy.exc import OperationalError
+        from sqlalchemy.exc import TimeoutError as PoolTimeout
+
+        @app.exception_handler(OperationalError)
+        @app.exception_handler(PoolTimeout)
+        async def storage_busy(request, exc):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "error": {"code": "storage_busy", "message": "请稍后重试。"},
+                    "request_id": request.state.request_id,
+                },
+                headers={"Retry-After": "2"},
+            )
+
     install_http_handlers(app, configure_logging(settings.log_level))
     app.add_middleware(
         CORSMiddleware,
@@ -48,6 +67,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type"],
         expose_headers=["X-Request-ID"],
     )
+
+    @app.get("/readyz")
+    def ready():
+        service = app.state.service
+        service._ensure_loaded()
+        if settings.postgres_dsn:
+            from sqlalchemy import text
+
+            with service.feedback.engine.connect() as db:
+                db.execute(text("select 1 from rank_activity limit 1"))
+        return {
+            "release": settings.release,
+            "strategy": service.strategy,
+            "catalog": service._catalog_id,
+            "records": service.record_count,
+        }
 
     @app.get("/healthz", response_model=HealthResponse, tags=["health"])
     def health() -> HealthResponse:

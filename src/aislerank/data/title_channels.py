@@ -89,8 +89,11 @@ class Titles:
         scores = (self.tf.transform([q]) @ self.matrix).tocsr()
         order = np.lexsort((scores.indices, -scores.data))[:300]
         sparse_hits = {int(scores.indices[i]) + 1: float(scores.data[i]) for i in order}
-        vector = self.model.encode(torch.tensor([encode(q, 8)]), self.model.query)
-        vals, ids = self.index.search(vector.numpy(), 300)
+        if getattr(self, "remote", None):
+            vector = self.remote.infer("rank_query", q=np.asarray([encode(q, 8)]))
+        else:
+            vector = self.model.encode(torch.tensor([encode(q, 8)]), self.model.query).numpy()
+        vals, ids = self.index.search(vector, 300)
         return sparse_hits, {
             int(i) + 1: float(s) for i, s in zip(ids[0], vals[0], strict=True) if i >= 0 and s > 0
         }

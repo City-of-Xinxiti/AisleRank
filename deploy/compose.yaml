@@ -1,24 +1,49 @@
 name: aislerank
 services:
+  migrate:
+    build: ..
+    image: aislerank:v5
+    command: ["python", "-m", "aislerank.data.worker", "upgrade"]
+    environment:
+      RANK_POSTGRES_DSN: &dsn postgresql://rank:${RANK_DB_PASSWORD:?set RANK_DB_PASSWORD}@postgres/rank
+    depends_on:
+      postgres: {condition: service_healthy}
+  outbox:
+    image: aislerank:v5
+    command: ["python", "-m", "aislerank.data.worker", "run"]
+    restart: on-failure
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_started}
+    environment:
+      RANK_POSTGRES_DSN: *dsn
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
   rank:
     build: ..
-    image: aislerank:v4
+    image: aislerank:v5
     environment:
       RANK_CATALOG_PATHS: '["/catalog/meta_Appliances.jsonl","/catalog/meta_Musical_Instruments.jsonl","/catalog/meta_All_Beauty.jsonl"]'
       RANK_METRICS_ENABLED: "true"
       RANK_REDIS_URL: redis://redis:6379/0
-      RANK_FEEDBACK_DB: /state/events.db
+      RANK_RELEASE: v5
       RANK_POSTGRES_DSN: postgresql://rank:${RANK_DB_PASSWORD:?set RANK_DB_PASSWORD}@postgres/rank
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     volumes:
       - ../../data/processed/search_sample:/catalog:ro
       - state:/state
     ports: ["127.0.0.1:8001:8001"]
-    depends_on: [redis, postgres, kafka]
+    depends_on:
+      redis: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
   redis:
     image: redis:7-alpine
   postgres:
     image: postgres:16-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rank -d rank"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     environment:
       POSTGRES_USER: rank
       POSTGRES_PASSWORD: ${RANK_DB_PASSWORD:?set RANK_DB_PASSWORD}
@@ -36,7 +61,9 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
   prometheus:
     image: prom/prometheus:v3.2.1
-    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
     ports: ["127.0.0.1:9090:9090"]
   grafana:
     image: grafana/grafana:11.5.2

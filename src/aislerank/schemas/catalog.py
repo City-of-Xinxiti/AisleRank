@@ -78,6 +78,7 @@ class SearchGroup(ContractModel):
 
 
 class SearchResponse(ContractModel):
+    request_id: NonEmptyText | None = None
     page_strategy: NonEmptyText | None = None
     strategy: NonEmptyText | None = None
     suggestions: list[str] = Field(default_factory=list)
@@ -105,6 +106,7 @@ class RecommendationRequest(ContractModel):
 
 
 class RecommendationResponse(ContractModel):
+    request_id: NonEmptyText | None = None
     catalog_id: NonEmptyText
     user_id: NonEmptyText
     items: list[Product]

@@ -8,7 +8,7 @@ def tokens(title):
     return set(re.findall(r"[a-z0-9-]{3,}", title.lower())) - {"and", "with", "for", "the"}
 
 
-def personalize(ranked, products, recent, by_id):
+def personalize(ranked, products, recent, by_id, strength=4):
     profile = Counter()
     for pos, item in enumerate(recent):
         if item in by_id:
@@ -19,6 +19,6 @@ def personalize(ranked, products, recent, by_id):
         rank, candidate = entry
         title = tokens(products[candidate.row_index].title)
         affinity = sum(profile[t] for t in title) / max(sum(profile.values()), 1)
-        return rank - 4 * affinity, rank
+        return rank - strength * affinity, rank
 
     return [c for _, c in sorted(enumerate(ranked), key=key)]

@@ -14,16 +14,24 @@ spec:
     spec:
       containers:
         - name: rank
-          image: aislerank:v4
+          image: aislerank:v5
           ports: [{containerPort: 8001}]
           env:
-            - {name: RANK_CATALOG_PATH, value: /catalog/catalog.jsonl}
+            - {name: RANK_RELEASE, value: v5}
+            - {name: RANK_ENGINE, value: indexed}
+            - {name: RANK_INDEX_PATH, value: /catalog/catalog-v2.db}
+            - name: RANK_POSTGRES_DSN
+              valueFrom: {secretKeyRef: {name: rank-platform, key: postgres-dsn}}
+            - name: RANK_GATEWAY_SECRET
+              valueFrom: {secretKeyRef: {name: rank-platform, key: gateway-secret}}
+            - name: RANK_REDIS_URL
+              valueFrom: {secretKeyRef: {name: rank-platform, key: redis-url}}
             - {name: RANK_METRICS_ENABLED, value: "true"}
           resources:
             requests: {cpu: "500m", memory: 1Gi}
             limits: {cpu: "2", memory: 4Gi}
           readinessProbe:
-            httpGet: {path: "/v1/products/search?q=guitar&top_k=1", port: 8001}
+            httpGet: {path: /readyz, port: 8001}
             periodSeconds: 15
             timeoutSeconds: 5
           livenessProbe:

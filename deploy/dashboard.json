@@ -86,6 +86,90 @@
           "refId": "A"
         }
       ]
+    },
+    {
+      "id": 5,
+      "title": "待投递事件最长等待时间（秒）",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max(rank_outbox_oldest_seconds)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "搜索各阶段 P95（秒）",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95,sum by(le,stage)(rate(rank_stage_seconds_bucket[5m])))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "死信事件总数",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max(rank_outbox_dead)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "各策略搜索请求量",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "rank",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by(strategy,traffic)(rate(rank_search_strategy_seconds_count[5m]))",
+          "refId": "A"
+        }
+      ]
     }
   ]
 }

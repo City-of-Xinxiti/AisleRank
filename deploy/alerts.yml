@@ -1,0 +1,17 @@
+groups:
+  - name: rank
+    rules:
+      - alert: RankSearchSlow
+        expr: histogram_quantile(0.95,sum by(le,traffic)(rate(rank_search_strategy_seconds_bucket[5m]))) > 0.3
+        for: 5m
+      - alert: RankFallback
+        expr: sum(rate(rank_search_strategy_seconds_count{strategy=~".*[.]fallback"}[5m])) / sum(rate(rank_search_strategy_seconds_count[5m])) > 0.01
+        for: 5m
+      - alert: RankPendingFeedback
+        expr: rank_outbox_oldest_seconds > 60
+        for: 2m
+      - alert: RankDeliveryFailed
+        expr: rank_outbox_dead > 0
+      - alert: RankUnavailable
+        expr: up{job="rank"} == 0
+        for: 1m

@@ -1,0 +1,9 @@
+project: aisle_local
+registry: registry.db
+provider: local
+offline_store:
+  type: file
+online_store:
+  type: redis
+  connection_string: "127.0.0.1:6379"
+entity_key_serialization_version: 3

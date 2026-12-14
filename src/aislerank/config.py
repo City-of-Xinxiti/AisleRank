@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     docs_enabled: bool = True
 
     engine: Literal["tfidf", "bm25", "hybrid", "elastic", "indexed"] = "hybrid"
+    postgres_dsn: str | None = Field(default=None, repr=False)
+    gateway_secret: str | None = Field(default=None, repr=False)
+    event_origin: Literal["live", "synthetic"] = "live"
+    feast_url: str | None = None
+    triton_url: str | None = None
+    triton_digest: str | None = Field(default=None, pattern="^[a-f0-9]{12}$")
+    elastic_candidates: bool = False
     redis_url: str | None = None
     release: str = "v1"
     multi_interest_percent: int = Field(default=0, ge=0, le=100)
@@ -41,6 +48,7 @@ class Settings(BaseSettings):
     segment_root: Path | None = None
     vector_root: Path | None = None
     encoder_root: Path = Path("../data/raw")
+    preload_index: bool = False
     vector_recommendations: bool = False
     index_path: Path | None = None
     catalog_path: Path | None = None
@@ -49,6 +57,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check_buckets(self):
+        if (
+            self.environment in {"staging", "production"}
+            and self.postgres_dsn
+            and not self.gateway_secret
+        ):
+            raise ValueError("Shared feedback requires gateway signing")
+        if self.gateway_secret and (not self.postgres_dsn or len(self.gateway_secret) < 32):
+            raise ValueError("Signed requests require a shared store and 32-byte secret")
         if self.itemcf_percent + self.multi_interest_percent > 100:
             raise ValueError("Recommendation allocation exceeds 100 percent")
         return self

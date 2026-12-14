@@ -9,7 +9,13 @@ def instrument(app, endpoint):
     from opentelemetry.propagate import extract
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.trace import SpanKind
-    from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Histogram, generate_latest
+    from prometheus_client import (
+        CONTENT_TYPE_LATEST,
+        CollectorRegistry,
+        Gauge,
+        Histogram,
+        generate_latest,
+    )
 
     registry = CollectorRegistry()
     duration = Histogram(
@@ -17,6 +23,13 @@ def instrument(app, endpoint):
     )
     app.state.service.stage_timer = Histogram(
         "rank_stage_seconds", "Rank processing time", ["stage"], registry=registry
+    )
+    app.state.service.channel_counts = Histogram(
+        "rank_channel_hits",
+        "Candidate IDs by recall channel",
+        ["channel"],
+        buckets=(0, 10, 50, 100, 150, 200, 300, 500),
+        registry=registry,
     )
     app.state.search_hits = Histogram(
         "rank_search_results",
@@ -47,8 +60,26 @@ def instrument(app, endpoint):
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
     tracer = provider.get_tracer("aislerank")
 
+    shared = bool(app.state.settings.postgres_dsn)
+    if shared:
+        oldest = Gauge("rank_outbox_oldest_seconds", "Oldest pending event", registry=registry)
+        dead = Gauge("rank_outbox_dead", "Dead letters", registry=registry)
+
     @app.get("/metrics", include_in_schema=False)
     def metrics():
+        if shared:
+            from sqlalchemy import text
+
+            with app.state.service.feedback.engine.connect() as db:
+                age, count = db.execute(
+                    text("""
+                    select coalesce(extract(epoch from now())-min(a.received),0),
+                     (select count(*) from rank_outbox where dead)
+                    from rank_outbox o join rank_activity a using(id) where o.sent is null
+                """)
+                ).one()
+            oldest.set(age)
+            dead.set(count)
         return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.middleware("http")

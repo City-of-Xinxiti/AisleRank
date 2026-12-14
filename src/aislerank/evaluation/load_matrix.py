@@ -13,7 +13,7 @@ from aislerank.evaluation.catalog_live import QUERIES
 ROOT = Path("data/processed/v4")
 
 
-def run(url):
+def run(url, levels=(10, 1, 30), *, separate_sessions=False):
     queries = [
         json.loads(line)["q"]
         for line in (ROOT / "comparison/runs.jsonl").read_text(encoding="utf8").splitlines()
@@ -37,7 +37,7 @@ def run(url):
                 data["strategy"],
             )
 
-        for j, n in enumerate([10, 1, 30]):
+        for j, n in enumerate(levels):
             cold = remaining[j * 160 : (j + 1) * 160]
             stats = {}
             with ThreadPoolExecutor(n) as executor:
@@ -47,6 +47,8 @@ def run(url):
                     ("warm", list(QUERIES) * 10),
                     ("repeat", [QUERIES[0]] * 150),
                 ]:
+                    if separate_sessions:
+                        api.cookies.clear()
                     if mode == "warm":
                         for q in QUERIES:
                             get(q)

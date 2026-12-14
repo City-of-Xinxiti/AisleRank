@@ -58,10 +58,21 @@ class ProductService:
             from aislerank.services.cache import SearchCache
 
             self.cache = SearchCache(settings.redis_url, self.strategy)
+        self.features = None
+        if settings.feast_url:
+            from aislerank.services.online import Online
+
+            self.features = Online(settings.feast_url, 0.08)
+            self.strategy += "-hourly"
         self._queries = Counter()
         self._products: tuple[Product, ...] | Indexed = ()
         self._retriever: TfidfRetriever | BM25 | Hybrid | Elastic | Indexed | None = None
-        self.feedback = Feedback(settings.feedback_db)
+        if settings.postgres_dsn:
+            from aislerank.data.shared import SharedFeedback
+
+            self.feedback = SharedFeedback(settings)
+        else:
+            self.feedback = Feedback(settings.feedback_db)
         self._recommender = None
         self._catalog_id = settings.catalog_id
         self._by_id: dict[str, list[int]] = {}
@@ -89,8 +100,9 @@ class ProductService:
                     from aislerank.ranking.feedback import load_weights
 
                     index = Indexed(self.settings.index_path)
-                    if self.settings.vector_root:
+                    if self.settings.preload_index or self.settings.vector_root:
                         index.prepare()
+                    if self.settings.vector_root:
                         from aislerank.retrieval.catalog_vectors import CatalogVectors
 
                         index.vectors = CatalogVectors(index, self.settings)
@@ -103,6 +115,7 @@ class ProductService:
                         index.vectors.timer = getattr(self, "stage_timer", None)
                         if self.cache:
                             self.cache.release = self.strategy
+                    index.channel_counts = getattr(self, "channel_counts", None)
                     index.stage_timer = getattr(self, "stage_timer", None)
                     if self.settings.segment_root:
                         import json
@@ -246,9 +259,15 @@ class ProductService:
                 from aislerank.recommendation.profile import personalize
 
                 if isinstance(self._retriever, Indexed):
+                    activity = self.features.activity(request.user_id) if self.features else None
+                    strength = 4 if activity is None else 3 + activity
                     history = {p: self._retriever.indices(p) for p in recent}
                     selected = personalize(
-                        selected, self._products, recent, {p: v for p, v in history.items() if v}
+                        selected,
+                        self._products,
+                        recent,
+                        {p: v for p, v in history.items() if v},
+                        strength,
                     )
                 else:
                     selected = personalize(selected, self._products, recent, self._by_id)

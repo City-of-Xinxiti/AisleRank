@@ -1,7 +1,7 @@
 services:
   rank-candidate:
     build: ..
-    image: aislerank:v4
+    image: aislerank:v5
     environment:
       RANK_ENGINE: indexed
       RANK_INDEX_PATH: /processed/v4/catalog-v2.db
@@ -9,7 +9,7 @@ services:
       RANK_ENCODER_ROOT: /encoders
       RANK_METRICS_ENABLED: "true"
       RANK_RELEASE: vector-shadow-v1
-      RANK_FEEDBACK_DB: /state/events.db
+      RANK_POSTGRES_DSN: postgresql://rank:${RANK_DB_PASSWORD:?set RANK_DB_PASSWORD}@postgres/rank
       RANK_REDIS_URL: redis://redis:6379/0
     volumes:
       - ../../data/processed/v4:/processed/v4:ro
@@ -18,7 +18,9 @@ services:
       - ../../data/raw/bge-small-en-v1.5:/encoders/bge-small-en-v1.5:ro
       - state:/state
     ports: ["127.0.0.1:8003:8001"]
-    depends_on: [redis]
+    depends_on:
+      redis: {condition: service_started}
+      migrate: {condition: service_completed_successfully}
   rank:
     environment:
       RANK_ENGINE: indexed
