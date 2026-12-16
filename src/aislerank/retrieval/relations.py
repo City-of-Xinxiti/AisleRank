@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass
 
+from aislerank.retrieval.subjects import Subject, subject_for
+
 # The canonical phrase, its title evidence and the corresponding search shortcut.
 FAMILIES = {
     "coffee maker": (
@@ -73,6 +75,7 @@ class Target:
     accessory: str = ""
     brand: str = ""
     model: str = ""
+    subject: Subject | None = None
 
 
 def match(pattern, text):
@@ -98,7 +101,7 @@ def classify(q):
             return Target(family, "guitar accessory", brand, model)
         if match(family + r"s?", q):
             return Target(family, "", brand, model)
-    return Target(brand=brand, model=model)
+    return Target(brand=brand, model=model, subject=subject_for(q))
 
 
 def relation(target, title):
@@ -112,6 +115,8 @@ def relation(target, title):
     ):
         return False, ""
     family = target.family
+    if target.subject:
+        return target.subject.accepts(title, target.brand), ""
     if not family:
         return True, ""
     if family == "wound wash":

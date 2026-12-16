@@ -11,6 +11,47 @@ from aislerank.main import create_app
 from aislerank.ranking.feedback import load_weights, pairs, train
 
 
+@pytest.mark.parametrize("engine", ["hybrid", "indexed"])
+def test_amazon_assumed_currency(tmp_path, engine):
+    path = tmp_path / "meta_Appliances.jsonl"
+    rows = [
+        dict(parent_asin="a", title="Wall oven", price=300),
+        dict(parent_asin="b", title="Wall oven", price=100),
+        dict(parent_asin="c", title="Wall oven", price=50, currency="EUR"),
+        dict(parent_asin="d", title="Wall oven"),
+    ]
+    path.write_text("\n".join(map(json.dumps, rows)), encoding="utf8")
+    index = tmp_path / "catalog.db"
+    if engine == "indexed":
+        build([path], index)
+        # Exercise both the original Amazon snapshot and newly imported rows.
+        with closing(sqlite3.connect(index)) as db, db:
+            db.execute("UPDATE docs SET currency=NULL WHERE parent='b'")
+            raw = json.loads(db.execute("SELECT body FROM payload WHERE id=2").fetchone()[0])
+            raw.pop("currency_assumed")
+            raw["currency"] = None
+            db.execute("UPDATE payload SET body=? WHERE id=2", (json.dumps(raw).encode(),))
+    cfg = Settings(
+        _env_file=None,
+        engine=engine,
+        catalog_path=path,
+        index_path=index,
+        feedback_db=tmp_path / "feedback.db",
+    )
+    with TestClient(create_app(cfg)) as client:
+        url = "/v1/products/search?q=oven&sort=price_asc&currency=USD"
+        result = client.get(url).json()
+        assert result["price_currencies"] == ["EUR", "USD"]
+        assert [item["price"] for item in result["items"]] == [100, 300]
+        assert all(item["currency_assumed"] for item in result["items"])
+        assert client.get(url + "&max_price=100").json()["total_matches"] == 1
+        items = client.get("/v1/recommendations?user_id=test").json()["items"]
+        assert {p["product_id"] for p in items if p["currency_assumed"]} == {"a", "b"}
+        for key, currency, assumed in [("b", "USD", True), ("c", "EUR", False), ("d", None, False)]:
+            item = client.get(f"/v1/products/{key}").json()["item"]
+            assert (item["currency"], item["currency_assumed"]) == (currency, assumed)
+
+
 @pytest.fixture
 def indexed(tmp_path):
     rows = [
@@ -62,6 +103,7 @@ def test_full_path(indexed):
         return response.json()
 
     assert search("咖啡机")["suggestions"] == ["咖啡滤纸"]
+    assert search("咖啡机")["price_currencies"] == ["USD"]
     assert search("咖啡滤纸")["items"][0]["product_id"] == "F"
     assert search("吉他弦")["items"][0]["product_id"] == "A"
     assert search("麦克风必须无线")["items"][0]["product_id"] == "E"

@@ -75,6 +75,7 @@ class ProductService:
             self.feedback = Feedback(settings.feedback_db)
         self._recommender = None
         self._catalog_id = settings.catalog_id
+        self._price_currencies: list[str] = []
         self._by_id: dict[str, list[int]] = {}
 
     @property
@@ -144,6 +145,7 @@ class ProductService:
                     raise HTTPException(503, "请检查商品索引和排序模型。") from exc
                 self._products = index
                 self._catalog_id = index.catalog_id
+                self._price_currencies = index.price_currencies
                 self._retriever = index
                 return
             paths = list(self.settings.catalog_paths)
@@ -188,6 +190,9 @@ class ProductService:
                 digest.update(product.model_dump_json().encode("utf-8"))
                 digest.update(b"\n")
             self._products = tuple(products)
+            self._price_currencies = sorted(
+                {p.currency for p in products if p.currency and p.price is not None}
+            )
             self._by_id = by_id
             self._catalog_id = (
                 self.settings.catalog_id
@@ -287,6 +292,7 @@ class ProductService:
                 strategy += ".fallback"
             page_strategy = self._catalog_id + "." + strategy
         return SearchResponse(
+            price_currencies=self._price_currencies,
             page_strategy=page_strategy,
             strategy=strategy,
             catalog_id=self._catalog_id,
@@ -409,7 +415,10 @@ class ProductService:
                 self.recommendation_mode(request.user_id),
             )
             return RecommendationResponse(
-                user_id=request.user_id, catalog_id=self._catalog_id, items=items
+                price_currencies=self._price_currencies,
+                user_id=request.user_id,
+                catalog_id=self._catalog_id,
+                items=items,
             )
         with self._lock:
             if self._recommender is None:
@@ -427,6 +436,7 @@ class ProductService:
             self.recommendation_mode(request.user_id),
         )
         return RecommendationResponse(
+            price_currencies=self._price_currencies,
             user_id=request.user_id,
             catalog_id=self._catalog_id,
             items=[self._recommender.catalog[p] for p in ids],

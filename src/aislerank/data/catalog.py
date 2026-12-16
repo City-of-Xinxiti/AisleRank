@@ -15,6 +15,22 @@ from aislerank.schemas.catalog import Product, ProductImage, ProductSource
 logger = logging.getLogger(__name__)
 _HTTP_URL = TypeAdapter(HttpUrl)
 _MISSING_TEXT = {"none", "null", "nan", "n/a"}
+AMAZON_USD_SOURCES = (
+    "meta_All_Beauty.jsonl",
+    "meta_Appliances.jsonl",
+    "meta_Musical_Instruments.jsonl",
+)
+
+
+def historical_price(product: Product) -> Product:
+    """Apply the Amazon Reviews 2023 USD assumption to priced records."""
+    if (
+        product.price is not None
+        and product.currency is None
+        and product.source.dataset in AMAZON_USD_SOURCES
+    ):
+        return product.model_copy(update={"currency": "USD", "currency_assumed": True})
+    return product
 
 
 def load_catalog(path: Path) -> list[Product]:
@@ -75,7 +91,7 @@ def iter_catalog(path: Path) -> Iterator[Product]:
                 counts["missing_title_labels"] += 1
 
             loaded += 1
-            yield Product(
+            product = Product(
                 product_id=product_id,
                 title=title,
                 description=_texts(record.get("description")),
@@ -92,6 +108,7 @@ def iter_catalog(path: Path) -> Iterator[Product]:
                     url=_url(record.get("url")),
                 ),
             )
+            yield historical_price(product)
             if product_id in seen_ids:
                 counts["repeated_parent_ids"] += 1
             seen_ids.add(product_id)

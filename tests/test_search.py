@@ -60,6 +60,24 @@ def client_for(tmp_path, records):
     return TestClient(create_app(Settings(_env_file=None, catalog_path=path)))
 
 
+def test_catalog_price_currencies(tmp_path):
+    records = [
+        dict(parent_asin="x", title="Guitar", price=40),
+        dict(parent_asin="y", title="Guitar", currency="USD"),
+    ]
+    with client_for(tmp_path, records) as client:
+        result = client.get("/v1/products/search?q=guitar").json()
+        assert result["price_currencies"] == []
+        assert len(result["items"]) == 2
+    records.extend(
+        dict(parent_asin=str(i), title="Guitar", price=i, currency=currency)
+        for i, currency in enumerate(["JPY", "CNY", "CNY"])
+    )
+    with client_for(tmp_path, records) as client:
+        for path in ("/v1/products/search?q=guitar", "/v1/recommendations?user_id=a"):
+            assert client.get(path).json()["price_currencies"] == ["CNY", "JPY"]
+
+
 def test_group_limit_refills_page_and_expansion_preserves_filters_and_pagination(tmp_path):
     records = [
         {"parent_asin": "A", "title": "Acoustic guitar", "price": 20 + index, "currency": "USD"}

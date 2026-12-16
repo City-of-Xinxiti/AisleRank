@@ -51,6 +51,8 @@ RANK_CATALOG_PATHS=["../data/processed/search_sample/meta_All_Beauty.jsonl","../
 
 ## 运行选择
 
+- 冰箱、洗衣机、烤箱和耳机按标题主体筛选。整机搜索会区分商品、附带物品和适配对象。明确搜索“冰箱滤芯”“洗衣机排水泵”“烤箱加热管”或“耳机支架”时按配件匹配。索引检索还会扩展 refrigerator / fridge、washer / washing machine 和耳机相关同义词，整机特征参与相关性排序。
+- Amazon Reviews 2023 的 All Beauty、Appliances 和 Musical Instruments 三份元数据采用 USD 假设。存在价格且缺失币种时，接口返回 `currency="USD"` 和 `currency_assumed=true`。原有 SQLite 索引在查询时应用同一规则。
 - 默认 `RANK_ENGINE=hybrid`，使用 TF-IDF、BM25 和按名次融合。可单独选择 tfidf、bm25 或 elastic。中文输入示例有“吉他弦”“麦克风必须无线”。硬属性按词典匹配，预算与币种使用结构化过滤。
 - 在工作区根目录执行 `python -m aislerank.data.reviews`，再设置 `RANK_REVIEW_EVENTS=../data/processed/search_sample/events.jsonl`。重启后可通过 `GET /v1/recommendations?user_id=visitor-a` 获取推荐。前端反馈记录到 RANK_FEEDBACK_DB 指定的 SQLite 文件。
 - 默认每组 2 条，每页 10 条。指定 group_id 展开，详情通过 source_dataset 和 source_record_id 定位。score 保存召回得分，默认融合后按查询覆盖、配件规则、融合分与平滑评分排序。

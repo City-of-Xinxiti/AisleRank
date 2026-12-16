@@ -7,6 +7,7 @@ from functools import lru_cache
 from threading import Lock, RLock
 from time import perf_counter
 
+from aislerank.data.catalog import AMAZON_USD_SOURCES, historical_price
 from aislerank.data.index import VERSION
 from aislerank.ranking.pipeline import (
     Hit,
@@ -25,6 +26,27 @@ from aislerank.recommendation.indexed import recommend
 from aislerank.retrieval.relations import FAMILIES, classify, match
 from aislerank.schemas.catalog import Product
 
+# Earlier snapshots store the original currency in both docs and payload.
+PRICE_CURRENCY = (
+    "CASE WHEN currency IS NULL AND price IS NOT NULL AND source IN ("
+    + ",".join("?" for _ in AMAZON_USD_SOURCES)
+    + ") THEN 'USD' ELSE currency END"
+)
+
+
+TITLE_ALIASES = {
+    "refrigerator": 'title:("refrigerator" OR "fridge")',
+    "fridge": 'title:("refrigerator" OR "fridge")',
+    "washer": 'title:("washer" OR "washing machine")',
+    "oven": 'title:"oven"',
+    "headphones": 'title:("headphones" OR "earphones" OR "earbuds" OR "headset")',
+}
+
+
+def catalog_expression(words):
+    # Match product names in titles and modifiers in both FTS fields.
+    return " AND ".join(TITLE_ALIASES.get(word) or expression([word]) for word in words)
+
 
 class Indexed:
     def __init__(self, path, weights=None):
@@ -37,6 +59,14 @@ class Indexed:
 
         with self.connect() as db:
             self.postings = load(db, quality)
+            self.price_currencies = [
+                row[0]
+                for row in db.execute(
+                    f"SELECT DISTINCT {PRICE_CURRENCY} FROM docs WHERE price IS NOT NULL ORDER BY 1",
+                    AMAZON_USD_SOURCES,
+                )
+                if row[0] is not None
+            ]
         self.lexical = lru_cache(32)(self._lexical)
         self.filtered = lru_cache(48)(self._posting)
         self.card_lock = Lock()
@@ -80,13 +110,15 @@ class Indexed:
                 "select id,body from payload where id in (" + ",".join("?" for _ in keys) + ")",
                 keys,
             )
-            by_id = {i: Product.model_validate_json(body) for i, body in rows}
+            by_id = {i: historical_price(Product.model_validate_json(body)) for i, body in rows}
         return tuple(by_id[k] for k in keys)
 
     def _product(self, index):
         with self.fetch_lock, self.connect() as db:
-            return Product.model_validate_json(
-                db.execute("select body from payload where id=?", (index,)).fetchone()[0]
+            return historical_price(
+                Product.model_validate_json(
+                    db.execute("select body from payload where id=?", (index,)).fetchone()[0]
+                )
             )
 
     def __getitem__(self, index):
@@ -141,7 +173,7 @@ class Indexed:
                 self.nouns[noun] = db.execute(
                     """select d.id,parent,d.title,price,rating,votes,-bm25(words,6.0,1.0)
                   from words join docs d on d.id=words.rowid where words match ?""",
-                    (expression(noun),),
+                    (catalog_expression(noun),),
                 ).fetchall()
             for word in sorted(known):
                 hits = db.execute(
@@ -223,9 +255,11 @@ class Indexed:
             return (), ()
         filters = []
         params = []
+        if currency is not None:
+            filters.append(PRICE_CURRENCY + "=?")
+            params.extend((*AMAZON_USD_SOURCES, currency))
         for clause, value in [
             ("parent=?", group),
-            ("currency=?", currency),
             ("price<=?", budget),
             ("rating>=?", minimum),
         ]:
@@ -295,7 +329,7 @@ class Indexed:
             source = "words JOIN docs d ON d.id=words.rowid"
             lexical = "-bm25(words,6.0,1.0)"
             filters.append("words MATCH ?")
-            params.append(expression(words))
+            params.append(catalog_expression(words))
         sql = (
             f"SELECT d.id,parent,d.title,price,rating,votes,{lexical} FROM {source} WHERE "
             + " AND ".join(filters)

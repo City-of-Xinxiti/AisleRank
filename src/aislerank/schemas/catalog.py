@@ -1,4 +1,4 @@
-"""Catalog contract v0.4. Keep both services aligned; check-service-contracts.py verifies it."""
+"""Catalog contract v0.6. Keep both services aligned; check-service-contracts.py verifies it."""
 
 from typing import Annotated, Literal, Self
 
@@ -38,6 +38,7 @@ class Product(ContractModel):
     rating_number: int | None = Field(default=None, ge=0)
     price: Price | None = None
     currency: Currency | None = None
+    currency_assumed: bool = False
     images: list[ProductImage] = Field(default_factory=list)
     score: float | None = Field(default=None, description="Text relevance score.")
     source: ProductSource
@@ -78,6 +79,7 @@ class SearchGroup(ContractModel):
 
 
 class SearchResponse(ContractModel):
+    price_currencies: list[Currency] | None = None
     request_id: NonEmptyText | None = None
     page_strategy: NonEmptyText | None = None
     strategy: NonEmptyText | None = None
@@ -106,6 +108,7 @@ class RecommendationRequest(ContractModel):
 
 
 class RecommendationResponse(ContractModel):
+    price_currencies: list[Currency] | None = None
     request_id: NonEmptyText | None = None
     catalog_id: NonEmptyText
     user_id: NonEmptyText

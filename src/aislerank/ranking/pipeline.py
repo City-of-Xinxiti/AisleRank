@@ -139,16 +139,8 @@ def filter_titles(rows, target, words):
                 row[2].split(" with ")[0],
             )
         ]
-    if "headphones" in words:
-        rows = [
-            row
-            for row in rows
-            if match("headphones?|earbuds?|headsets?|earphones?", row[2])
-            and not match(
-                "earpads?|ear pads?|cushions?|replacement|ear tips?|adapters?|cases?|stands?|cables?|neckband microphone",
-                row[2],
-            )
-        ]
+    if target.subject:
+        rows = [row for row in rows if target.subject.accepts(row[2], target.brand)]
     if target.brand or target.model:
         rows = [
             row
@@ -183,6 +175,8 @@ def fine_rank(ordered, ctx, weights, vectors):
         vector = rank_features(intent.query, title, rating, votes)
         cover, phrase, precision, trust, popularity = vector
         bonus = intent_evidence(target.family, title) and not target.accessory
+        if target.subject:
+            bonus = target.subject.has_features(title)
         fine = (
             0.25 * score
             + 0.35 * cover
