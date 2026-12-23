@@ -30,6 +30,8 @@ class ProductImage(ContractModel):
 
 
 class Product(ContractModel):
+    ad_id: NonEmptyText | None = None
+    campaign_id: NonEmptyText | None = None
     product_id: NonEmptyText
     title: NonEmptyText
     description: list[NonEmptyText] = Field(default_factory=list)

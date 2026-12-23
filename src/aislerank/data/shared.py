@@ -46,14 +46,27 @@ class SharedFeedback:
         )
         self.origin = settings.event_origin
 
-    def register(self, visitor, request, result, strategy, query=None):
+    def register(
+        self,
+        visitor,
+        request,
+        result,
+        strategy,
+        query=None,
+        session=None,
+        trace=None,
+        assignments=None,
+    ):
         cards = [[p.product_id, p.source.dataset, p.source.record_id] for p in result.items]
         with self.engine.begin() as db:
             db.execute(
-                text("""insert into rank_lists(id,visitor,catalog,strategy,query,cards)
-              values(:id,:u,:catalog,:s,:q,cast(:cards as jsonb))"""),
+                text("""insert into rank_lists(id,visitor,catalog,strategy,query,cards,session_id,trace_id,assignments)
+              values(:id,:u,:catalog,:s,:q,cast(:cards as jsonb),:session,:trace,cast(:assignments as jsonb))"""),
                 dict(
                     id=request,
+                    session=session,
+                    trace=trace,
+                    assignments=json.dumps(assignments),
                     u=visitor,
                     catalog=result.catalog_id,
                     s=strategy,
@@ -66,7 +79,7 @@ class SharedFeedback:
     def attribute(self, event, visitor):
         with self.engine.connect() as db:
             row = db.execute(
-                text("""select catalog,strategy,query,cards from rank_lists
+                text("""select catalog,strategy,query,cards,session_id,trace_id,assignments from rank_lists
               where visitor=:u and id=:id and created>now()-interval '1 day'"""),
                 dict(u=visitor, id=event.request_id),
             ).first()
@@ -74,7 +87,8 @@ class SharedFeedback:
             raise HTTPException(409, "请刷新商品列表。")
         item, source, line = row.cards[event.position - 1]
         if (
-            item != event.product_id
+            getattr(event, "session_id", None) not in (None, row.session_id)
+            or item != event.product_id
             or event.source_dataset not in (None, source)
             or event.source_record_id not in (None, line)
             or event.catalog_id not in (None, row.catalog)
@@ -84,6 +98,9 @@ class SharedFeedback:
         return event.model_copy(
             update=dict(
                 user_id=visitor,
+                session_id=row.session_id,
+                trace_id=row.trace_id,
+                assignments=row.assignments,
                 source_dataset=source,
                 source_record_id=line,
                 catalog_id=row.catalog,
@@ -97,6 +114,9 @@ class SharedFeedback:
         return self.insert(
             dict(
                 id=event.event_id,
+                session=event.session_id,
+                trace=event.trace_id,
+                assignments=json.dumps(event.assignments),
                 visitor=event.user_id,
                 item=event.product_id,
                 kind=event.kind,
@@ -116,13 +136,16 @@ class SharedFeedback:
     def insert(self, row):
         with self.engine.begin() as db:
             created = db.execute(
-                text("""insert into rank_activity(id,visitor,item,kind,ts,request,position,received,experiment,catalog,source,line,vector,origin) values
+                text("""insert into rank_activity(id,visitor,item,kind,ts,request,position,received,experiment,catalog,source,line,vector,origin,session_id,trace_id,assignments) values
               (:id,:visitor,:item,:kind,:ts,:request,:position,:received,:experiment,:catalog,:source,:line,
-              cast(:vector as jsonb),:origin) on conflict(id) do nothing returning id"""),
-                row,
+              cast(:vector as jsonb),:origin,:session,:trace,cast(:assignments as jsonb)) on conflict(id) do nothing returning id"""),
+                {"session": None, "trace": None, "assignments": None, **row},
             ).scalar()
             if not created:
                 return False
+            from aislerank.commerce.ads import settle
+
+            settle(db, row)
             db.execute(text("insert into rank_outbox(id) values(:id)"), row)
             if row["kind"] != "impression":
                 db.execute(

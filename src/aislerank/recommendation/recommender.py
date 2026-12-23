@@ -9,6 +9,8 @@ from math import sqrt
 
 from sklearn.feature_extraction.text import HashingVectorizer
 
+from aislerank.evaluation.funnel import stage
+
 
 def interactions(path):
     with path.open(encoding="utf8") as rows:
@@ -69,13 +71,17 @@ class Recommender:
         if seen and mode in ("hybrid", "itemcf"):
             for p in sorted(seen):
                 scores.update(self.neighbors.get(p, {}))
+        stage("itemcf", scores)
         if seen and mode in ("hybrid", "content"):
             rows = [self.index[p] for p in sorted(seen)]
             sims = (self.content @ self.content[rows].T).sum(axis=1).A1 / len(rows)
             scores.update({self.ids[i]: float(sims[i]) for i in sims.nonzero()[0]})
-        return sorted(
+        stage("coarse", scores)
+        ranked = sorted(
             (p for p in self.ids if p not in seen), key=lambda p: (-scores[p], -self.popular[p], p)
         )[:top_k]
+        stage("fine", ranked, popular_fill=sum(p not in scores for p in ranked))
+        return ranked
 
 
 class Feedback:
@@ -95,6 +101,9 @@ class Feedback:
             "CREATE INDEX IF NOT EXISTS attribution ON events(user,request,position,item,ts)"
         )
         with db:
+            db.execute(
+                "create table if not exists event_trace(id text primary key,session text,trace text,assignments text)"
+            )
             db.execute(
                 "CREATE TABLE IF NOT EXISTS event_context(id TEXT PRIMARY KEY,received INTEGER,experiment TEXT)"
             )
@@ -119,6 +128,15 @@ class Feedback:
                 ),
             )
             if cursor.rowcount:
+                db.execute(
+                    "insert into event_trace values(?,?,?,?)",
+                    (
+                        event.event_id,
+                        getattr(event, "session_id", None),
+                        getattr(event, "trace_id", None),
+                        json.dumps(getattr(event, "assignments", None)),
+                    ),
+                )
                 db.execute(
                     "INSERT INTO event_context VALUES(?,unixepoch(),?)",
                     (event.event_id, event.experiment),

@@ -45,3 +45,26 @@ def rollback(root):
         raise ValueError("Model checksum mismatch")
     previous.replace(root / "active.json")
     return manifest
+
+
+def assignments(user, experiments, now=None):
+    """Allocate once per active layer. Explicit audience overrides take precedence."""
+    import time
+    from collections import defaultdict
+
+    now = time.time() if now is None else now
+    layers = defaultdict(list)
+    result = {}
+    for exp in experiments:
+        if exp.enabled and exp.start <= now < exp.end:
+            layers[exp.layer].append(exp)
+    for layer, group in layers.items():
+        forced = next((e for e in group if user in e.whitelist), None)
+        if forced:
+            result[forced.id] = forced.whitelist[user]
+        else:
+            options = {(e.id, name): weight for e in group for name, weight in e.variants.items()}
+            choice = assignment(user, layer, options)
+            if choice != "hybrid":
+                result[choice[0]] = choice[1]
+    return result

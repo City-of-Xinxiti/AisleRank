@@ -7,6 +7,11 @@ from fastapi import HTTPException, Request
 
 async def authenticate(request: Request):
     secret = request.app.state.settings.gateway_secret
+    service = request.headers.get("x-aisle-service")
+    if service:
+        secret = request.app.state.settings.pilot_secret
+        if service != "pilot" or not secret:
+            raise HTTPException(401, "请重新访问。")
     if not secret:
         return
     headers = request.headers
@@ -39,3 +44,4 @@ async def authenticate(request: Request):
     if not hmac.compare_digest(expected.encode(), headers.get("x-aisle-signature", "").encode()):
         raise HTTPException(401, "请重新访问。")
     request.state.visitor = visitor
+    request.state.service = service

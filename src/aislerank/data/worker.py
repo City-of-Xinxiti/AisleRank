@@ -23,8 +23,19 @@ def import_events(store, path, origin):
         rows = db.execute("""select e.id,e.user visitor,e.item,e.kind,e.ts,e.request,e.position,
         coalesce(c.received,e.ts) received,c.experiment,f.catalog,f.source,f.line,f.vector
         from events e left join event_context c using(id) left join search_features f using(id) order by e.id""")
+        traced = db.execute(
+            "select 1 from sqlite_master where type='table' and name='event_trace'"
+        ).fetchone()
         for record in rows:
-            row = dict(record, origin=origin)
+            meta = (
+                db.execute(
+                    "select session,trace,assignments from event_trace where id=?", (record["id"],)
+                ).fetchone()
+                if traced
+                else None
+            )
+            session, trace, assignments = meta or (None, None, None)
+            row = dict(record, origin=origin, session=session, trace=trace, assignments=assignments)
             store.insert(row)
             with store.engine.connect() as conn:
                 actual = dict(
@@ -32,8 +43,14 @@ def import_events(store, path, origin):
                     .mappings()
                     .one()
                 )
+            row["session_id"] = row.pop("session")
+            row["trace_id"] = row.pop("trace")
+            if row["assignments"] is not None:
+                row["assignments"] = json.loads(row["assignments"])
             if row["vector"] is not None:
                 row["vector"] = json.loads(row["vector"])
+            actual.pop("ad_id", None)
+            actual.pop("campaign_id", None)
             if row != actual:
                 raise ValueError("Migration mismatch")
             digest.update(json.dumps(row, sort_keys=True).encode())
@@ -46,7 +63,7 @@ def dispatch(engine, producer):
         batch = (
             db.execute(
                 text("""select a.id event_id,visitor user_id,item product_id,kind,ts,request request_id,position,
-        received,experiment,origin,attempts from rank_outbox o join rank_activity a using(id)
+        received,experiment,origin,attempts,session_id,trace_id,assignments,ad_id,campaign_id from rank_outbox o join rank_activity a using(id)
         where sent is null and due<=now() order by due limit 250 for update of o skip locked""")
             )
             .mappings()

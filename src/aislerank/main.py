@@ -108,6 +108,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         },
     )
+    if settings.account_secret:
+        from aislerank.commerce.accounts import routes
+
+        app.include_router(routes, prefix="/v1")
     if settings.metrics_enabled:
         from aislerank.observability import instrument
 

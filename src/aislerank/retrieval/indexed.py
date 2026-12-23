@@ -9,6 +9,7 @@ from time import perf_counter
 
 from aislerank.data.catalog import AMAZON_USD_SOURCES, historical_price
 from aislerank.data.index import VERSION
+from aislerank.evaluation.funnel import active, stage
 from aislerank.ranking.pipeline import (
     Hit,
     SearchContext,
@@ -200,6 +201,8 @@ class Indexed:
             if not posting:
                 return None
             rows = posting.rows
+        if active.get():
+            stage("family", ((0, r) for r in rows))
         kept = filter_titles(rows, target, words)
         if not kept:
             return None
@@ -222,7 +225,9 @@ class Indexed:
             )
 
     def _grouped(self, intent, group, currency, budget, minimum, sort, original, cap):
-        hits, labels = self.retrieve(intent, group, currency, budget, minimum, sort, original)
+        hits, labels = (self._retrieve if active.get() else self.retrieve)(
+            intent, group, currency, budget, minimum, sort, original
+        )
         if hasattr(hits, "posting") and hits.posting.unique:
             return hits, labels, hits.posting.totals, hits
         totals = Counter()
@@ -235,7 +240,7 @@ class Indexed:
 
     def page_candidates(self, intent, request, lexical=False):
         with self.flights[hash(intent) % 128]:
-            return self.grouped(
+            return (self._grouped if active.get() else self.grouped)(
                 intent,
                 request.group_id,
                 request.currency,
@@ -283,7 +288,7 @@ class Indexed:
             and not (group or currency or budget is not None or minimum)
         )
         if quick:
-            posting = self.filtered(
+            posting = (self._posting if active.get() else self.filtered)(
                 target, tuple(words), mask(intent.required), mask(intent.excluded)
             )
             if not posting:
@@ -291,6 +296,22 @@ class Indexed:
         if self.vectors and original:
             ctx.vector, fusion, channels = self.vectors.lookup(intent.query, original)
             ctx.trace.channels = {name: len(hits) for name, hits in channels.items()}
+            if active.get():
+                for name, hits in channels.items():
+                    stage(
+                        name,
+                        (
+                            Hit(key, self.product(key).product_id, fusion.get(key, 0))
+                            for key in hits
+                        ),
+                    )
+                stage(
+                    "semantic_fusion",
+                    (
+                        Hit(key, self.product(key).product_id, value)
+                        for key, value in fusion.items()
+                    ),
+                )
         ctx.trace.stages["semantic"] = perf_counter() - start
         start = perf_counter()
         if quick:
@@ -303,6 +324,8 @@ class Indexed:
                 lexical = self.lexical(modifiers) if modifiers else {}
                 ctx.trace.stages["retrieve"] = perf_counter() - start
                 start = perf_counter()
+                if active.get():
+                    stage("filtered_posting", ((0, r) for r in posting.rows))
                 scores = posting.score(words, lexical, fusion)
                 ctx.trace.stages["coarse"] = perf_counter() - start
                 return Pages(posting, scores, lambda head: self._fine(head, ctx), Hit), ()
@@ -381,6 +404,8 @@ class Indexed:
                         )
                         with self.fetch_lock:
                             rows.extend(row for row in extra if match(anchor, row[2].casefold()))
+            if active.get():
+                stage("sql_recall", ((r[6], r) for r in rows))
             rows = filter_titles(rows, target, words)
             if target.family and rows:
                 # Fuse matching title/detail evidence into the family posting list.
@@ -401,6 +426,8 @@ class Indexed:
         # Filtered family postings and text evidence share the final scoring stage.
         ctx.trace.stages["retrieve"] = perf_counter() - start
         start = perf_counter()
+        if active.get():
+            stage("filters", ((r[6], r) for r in rows))
         ordered = [(coarse_rank(row, words, fusion), row) for row in rows]
         ctx.trace.stages["coarse"] = perf_counter() - start
         if sort == "price_asc":
@@ -419,12 +446,15 @@ class Indexed:
     def _fine(self, ordered, ctx):
         start = perf_counter()
 
+        stage("coarse_head", ordered)
         head = fine_rank(ordered, ctx, self.weights, self.vectors)
         ctx.trace.stages["fine"] = perf_counter() - start
         start = perf_counter()
+        stage("fine", head)
         result = diversify(head, ctx.group)
         ctx.trace.stages["rerank"] = perf_counter() - start
         ctx.trace.emit(self.stage_timer, self.channel_counts)
+        stage("rerank", result)
         return result
 
     recommend = recommend

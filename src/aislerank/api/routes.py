@@ -15,6 +15,7 @@ from aislerank.schemas.catalog import (
     SearchResponse,
 )
 from aislerank.services.products import ProductService
+from aislerank.services.releases import assignments
 
 router = APIRouter(tags=["catalog"], dependencies=[Depends(authenticate)])
 
@@ -39,6 +40,39 @@ def search_products(
     start = perf_counter()
     shadow = http.headers.get("X-Rank-Shadow") == "1"
     result = service.search_products(request, shadow=shadow)
+    if (
+        service.settings.account_secret
+        and not shadow
+        and visitor
+        and not getattr(http.state, "service", None)
+    ):
+        from aislerank.commerce.ads import mix
+        from aislerank.commerce.metrics import record
+
+        diagnostics = {}
+        result = mix(
+            service.feedback,
+            result,
+            request,
+            visitor,
+            http.state.request_id,
+            service.settings.ad_mode,
+            diagnostics,
+        )
+        record(
+            service,
+            http.state.request_id,
+            "search",
+            result.strategy,
+            visitor,
+            result.items,
+            perf_counter() - start,
+            service.settings.ad_mode != "off"
+            and request.sort == "relevance"
+            and not request.group_id
+            and len(result.items) >= 3,
+            fallback=diagnostics.get("fallback", False),
+        )
     response.headers["X-Rank-Snapshot"] = result.catalog_id + "." + service.strategy
     if hasattr(http.app.state, "search_strategy"):
         http.app.state.search_strategy.labels(
@@ -53,6 +87,7 @@ def search_products(
             result,
             result.strategy,
             params.q if params.sort == "relevance" else None,
+            assignments=assignments(visitor, service.settings.experiments),
         )
     return result
 
@@ -81,20 +116,75 @@ def recommend_products(
 ) -> RecommendationResponse:
     visitor = getattr(http.state, "visitor", params.user_id)
     params = params.model_copy(update={"user_id": visitor})
-    response.headers["X-Rank-Variant"] = service.recommendation_mode(params.user_id)
-    result = service.recommend_products(params)
+    allocation = assignments(visitor, service.settings.experiments)
+    mode = service.recommendation_mode(visitor, allocation)
+    response.headers["X-Rank-Variant"] = mode
+    from time import perf_counter
+
+    start = perf_counter()
+    result = service.recommend_products(params, mode=mode)
+    if service.settings.account_secret and not getattr(http.state, "service", None):
+        from aislerank.commerce.metrics import record
+
+        record(
+            service,
+            http.state.request_id,
+            "recommendation",
+            mode,
+            visitor,
+            result.items,
+            perf_counter() - start,
+            False,
+        )
     if hasattr(http.app.state, "variants"):
         http.app.state.variants.labels(response.headers["X-Rank-Variant"]).observe(
             len(result.items)
         )
     if service.settings.postgres_dsn:
         return service.feedback.register(
-            visitor, http.state.request_id, result, response.headers["X-Rank-Variant"]
+            visitor, http.state.request_id, result, mode, assignments=allocation
         )
     return result
 
 
+class Display(ContractModel):
+    session_id: NonEmptyText
+    catalog: NonEmptyText
+    cards: list[tuple[NonEmptyText, NonEmptyText, NonEmptyText]] = Field(
+        min_length=1, max_length=50
+    )
+
+
+@router.post("/pilot/lists")
+def displayed(payload: Display, http: Request, service: Service):
+    if getattr(http.state, "service", None) != "pilot":
+        raise HTTPException(403, "请重新访问。")
+    items = []
+    for item, dataset, record in payload.cards:
+        detail = service.get_product(item, dataset, record)
+        if detail.catalog_id != payload.catalog:
+            raise HTTPException(409, "请刷新商品列表。")
+        items.append(detail.item)
+    if service.settings.postgres_dsn:
+        result = RecommendationResponse(
+            user_id=http.state.visitor, catalog_id=payload.catalog, items=items
+        )
+        service.feedback.register(
+            http.state.visitor,
+            http.state.request_id,
+            result,
+            "pilot",
+            session=payload.session_id,
+            trace=http.headers["x-gateway-request-id"],
+            assignments=assignments(http.state.visitor, service.settings.experiments),
+        )
+    return {"request_id": http.state.request_id}
+
+
 class Event(ContractModel):
+    session_id: NonEmptyText | None = None
+    trace_id: NonEmptyText | None = None
+    assignments: dict[str, str] | None = None
     event_id: NonEmptyText
     user_id: NonEmptyText
     product_id: NonEmptyText
@@ -113,6 +203,7 @@ class Event(ContractModel):
 def record_event(event: Event, service: Service, http: Request):
     import time
 
+    event = event.model_copy(update={"user_id": getattr(http.state, "visitor", event.user_id)})
     if service.settings.postgres_dsn:
         if event.kind == "purchase" and service.settings.event_origin != "synthetic":
             raise HTTPException(403, "请从订单页操作。")

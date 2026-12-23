@@ -3,6 +3,8 @@
 import numpy as np
 from sklearn.feature_extraction.text import CountVectorizer
 
+from aislerank.evaluation.funnel import stage
+from aislerank.retrieval.budget import Graph, allocate
 from aislerank.retrieval.tfidf import TfidfRetriever
 from aislerank.schemas.retrieval import Candidate
 
@@ -64,7 +66,15 @@ def fuse(channels, offset=60):
 
 
 class Hybrid:
-    def __init__(self, neural_dir=None, ranker_path=None, multilingual_dir=None, adaptive=False):
+    def __init__(
+        self,
+        neural_dir=None,
+        ranker_path=None,
+        multilingual_dir=None,
+        adaptive=False,
+        settings=None,
+    ):
+        self.settings = settings
         self.adaptive = adaptive
         self.multilingual_dir = multilingual_dir
         self.neural_dir = neural_dir
@@ -73,6 +83,7 @@ class Hybrid:
 
     def fit(self, products):
         self.products = products
+        self.graph = Graph(products) if self.settings and self.settings.graph_enabled else None
         self.model = None
         self.multilingual = None
         if self.multilingual_dir:
@@ -97,12 +108,20 @@ class Hybrid:
             engine.fit(products)
 
     def search(self, query, top_k=10):
-        channels = [engine.search(query, None) for engine in self.channels]
+        channels = []
+        names = ["tfidf", "bm25"]
+        for name, engine in zip(names, self.channels, strict=True):
+            channels.append(engine.search(query, None))
+            stage(name, channels[-1])
         if self.neural:
             channels.append(self.neural.search(query))
+            names.append("tower")
+            stage("tower", channels[-1])
         if self.multilingual:
             try:
                 channels.append(self.multilingual.search(query))
+                names.append("vector")
+                stage("vector", channels[-1])
             except TimeoutError:
                 import logging
 
@@ -111,7 +130,26 @@ class Hybrid:
             # Reserve more semantic slots for queries with sparse lexical evidence.
             cap = 20 if min(map(len, channels[:2])) >= 100 else 100
             channels = channels[:2] + [hits[:cap] for hits in channels[2:]]
-        return fuse(channels)[:top_k]
+        if self.graph:
+            names.append("graph")
+            channels.append(self.graph.search(query))
+            stage("graph", channels[-1])
+        ranked = fuse(channels)
+        stage("fusion", ranked)
+        if self.settings and self.settings.candidate_policy != "legacy":
+            cfg = self.settings
+            if cfg.candidate_policy == "rrf":
+                ranked = ranked[: cfg.candidate_budget]
+            else:
+                keep = allocate(
+                    dict(zip(names, channels, strict=True)),
+                    cfg.candidate_budget,
+                    cfg.candidate_policy,
+                    cfg.channel_weights,
+                )
+                ranked = [c for c in ranked if c.row_index in keep]
+            stage("budget", ranked)
+        return ranked[:top_k]
 
     def rank(self, query, ranked):
         from aislerank.ranking.reranker import features, rerank

@@ -20,7 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 vectors = ["faiss-cpu>=1.10","onnxruntime>=1.20","tokenizers>=0.21","lightgbm>=4.5"]
 operations = ["onnx>=1.17","grpcio>=1.70","grpcio-tools>=1.70","pyyaml>=6"]
-platform = ["redis>=5", "mlflow-skinny>=3","sqlalchemy>=2","alembic>=1.14", "psycopg[binary]>=3.2", "confluent-kafka>=2.5"]
+platform = ["argon2-cffi>=23,<26","pyjwt>=2.10,<3","email-validator>=2,<3","redis>=5", "mlflow-skinny>=3","sqlalchemy>=2","alembic>=1.14", "psycopg[binary]>=3.2", "confluent-kafka>=2.5"]
 telemetry = ["prometheus-client>=0.21","opentelemetry-sdk>=1.30","opentelemetry-exporter-otlp-proto-http>=1.30"]
 experiments = ["torch>=2.6", "lightgbm>=4.5", "duckdb>=1.2", "pandas>=2.2", "pyarrow>=18", "faiss-cpu>=1.10", "onnxruntime>=1.20", "pillow>=11", "tokenizers>=0.21"]
 cache-test = ["fakeredis>=2"]

@@ -9,6 +9,8 @@ from fastapi import HTTPException
 
 from aislerank.config import Settings
 from aislerank.data.catalog import load_catalog
+from aislerank.evaluation.funnel import exclude, stage
+from aislerank.recommendation.diverse import diversify
 from aislerank.recommendation.recommender import Feedback, Recommender, interactions
 from aislerank.retrieval.elastic import Elastic
 from aislerank.retrieval.hybrid import BM25, Hybrid
@@ -54,6 +56,20 @@ class ProductService:
                 version.hexdigest()[:12],
             ]
         )
+        if settings.candidate_policy != "legacy" or settings.graph_enabled:
+            self.strategy += (
+                "-"
+                + hashlib.sha256(
+                    repr(
+                        (
+                            settings.candidate_policy,
+                            settings.candidate_budget,
+                            sorted(settings.channel_weights.items()),
+                            settings.graph_enabled,
+                        )
+                    ).encode()
+                ).hexdigest()[:12]
+            )
         if settings.redis_url:
             from aislerank.services.cache import SearchCache
 
@@ -171,6 +187,7 @@ class ProductService:
                         self.settings.neural_dir,
                         self.settings.ranker_path,
                         self.settings.multilingual_dir,
+                        settings=self.settings,
                         adaptive=self.settings.adaptive_fusion,
                     )
                 case "bm25":
@@ -222,6 +239,7 @@ class ProductService:
             )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+        stage("parse", query=intent.query)
         self._ensure_loaded()
         assert self._retriever is not None
         if isinstance(self._retriever, Indexed):
@@ -256,6 +274,7 @@ class ProductService:
                     continue
                 visible.append(candidate)
                 counts[candidate.product_id] += 1
+        stage("group", visible)
         offset = (request.page - 1) * request.top_k
         selected = visible[offset : offset + request.top_k]
         if request.user_id and request.sort == "relevance":
@@ -285,6 +304,7 @@ class ProductService:
             card.model_copy(update={"score": c.score})
             for card, c in zip(cards, selected, strict=True)
         ]
+        stage("page", selected)
         strategy = self.strategy
         page_strategy = None
         if isinstance(self._retriever, Indexed):
@@ -326,25 +346,33 @@ class ProductService:
             if not eligible:
                 if label and not target.accessory:
                     alternatives[label] += 1
+                exclude(candidate, "relation")
                 continue
             if not accepts(product, intent):
+                exclude(candidate, "attribute")
                 continue
             if request.group_id is not None and product.product_id != request.group_id:
+                exclude(candidate, "group")
                 continue
             if request.currency is not None and product.currency != request.currency:
+                exclude(candidate, "currency")
                 continue
             if request.max_price is not None and (
                 product.price is None or product.price > request.max_price
             ):
+                exclude(candidate, "price")
                 continue
             if request.min_rating is not None and (
                 product.average_rating is None or product.average_rating < request.min_rating
             ):
+                exclude(candidate, "rating")
                 continue
             if request.sort == "price_asc" and product.price is None:
+                exclude(candidate, "missing_price")
                 continue
             ranked.append(candidate)
 
+        stage("filters", ranked)
         if request.sort == "price_asc":
             ranked.sort(
                 key=lambda candidate: (
@@ -363,6 +391,7 @@ class ProductService:
             )
         elif isinstance(self._retriever, Hybrid):
             ranked = self._retriever.rank(query, ranked)
+        stage("rank", ranked)
         return ranked, alternatives
 
     def get_product(
@@ -392,9 +421,13 @@ class ProductService:
             raise HTTPException(404, "未找到该商品或指定来源记录。")
         return ProductResponse(catalog_id=self._catalog_id, item=self._products[indices[0]])
 
-    def recommendation_mode(self, user_id):
+    def recommendation_mode(self, user_id, allocated=None):
         from aislerank.services.releases import assignment
 
+        if allocated is not None:
+            for exp in self.settings.experiments:
+                if exp.layer == "recommendation" and exp.id in allocated:
+                    return allocated[exp.id]
         if self.settings.segment_root and self.settings.engine == "indexed":
             return "segment"
         return assignment(
@@ -406,19 +439,24 @@ class ProductService:
             },
         )
 
-    def recommend_products(self, request: RecommendationRequest) -> RecommendationResponse:
+    def recommend_products(
+        self, request: RecommendationRequest, *, mode=None
+    ) -> RecommendationResponse:
         self._ensure_loaded()
+        strength = self.settings.mmr_strength
+        mode = mode or self.recommendation_mode(request.user_id)
+        limit = request.top_k * (4 if strength else 1)
         if isinstance(self._retriever, Indexed):
             items = self._retriever.recommend(
                 self.feedback.recent(request.user_id),
-                request.top_k,
-                self.recommendation_mode(request.user_id),
+                limit,
+                mode,
             )
             return RecommendationResponse(
                 price_currencies=self._price_currencies,
                 user_id=request.user_id,
                 catalog_id=self._catalog_id,
-                items=items,
+                items=diversify(items, request.top_k, strength, mode) if strength else items,
             )
         with self._lock:
             if self._recommender is None:
@@ -431,13 +469,17 @@ class ProductService:
                     raise HTTPException(503, "推荐数据加载失败。") from exc
         ids = self._recommender.recommend(
             request.user_id,
-            request.top_k,
+            limit,
             self.feedback.recent(request.user_id),
-            self.recommendation_mode(request.user_id),
+            mode,
         )
         return RecommendationResponse(
             price_currencies=self._price_currencies,
             user_id=request.user_id,
             catalog_id=self._catalog_id,
-            items=[self._recommender.catalog[p] for p in ids],
+            items=diversify(
+                [self._recommender.catalog[p] for p in ids], request.top_k, strength, mode
+            )
+            if strength
+            else [self._recommender.catalog[p] for p in ids],
         )
