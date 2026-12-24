@@ -52,6 +52,45 @@ def populate_neighbors(db, c):
         db.executemany("insert into neighbors values(?,?,?)", rows)
 
 
+patterns = {a: re.compile(pattern) for a, pattern in ATTRS.items()}
+
+
+def insert_product(db, count, product, body=None):
+    body = body or product.model_dump_json().encode()
+    title = product.title
+    details = " ".join([*product.features, *product.description])
+    text = (title + " " + details).casefold()
+    flags = sum(
+        FLAGS[a]
+        for a, pattern in patterns.items()
+        if pattern.search(text) and text_evidence(text, a)
+    )
+    db.execute(
+        "INSERT INTO docs VALUES(?,?,?,?,?,?,?,?,?,?)",
+        (
+            count,
+            product.product_id,
+            product.source.dataset,
+            product.source.record_id,
+            title,
+            product.price,
+            product.currency,
+            product.average_rating,
+            product.rating_number,
+            flags,
+        ),
+    )
+    db.execute("INSERT INTO payload VALUES(?,?)", (count, body))
+    db.execute(
+        "INSERT INTO words(rowid,title,details) VALUES(?,?,?)",
+        (count, title, details[:1800]),
+    )
+    for family in (*FAMILIES, "wound wash"):
+        ok, label = relation(Target(family), title)
+        if ok or label:
+            db.execute("INSERT INTO links VALUES(?,?,?)", (family, label, count))
+
+
 def build(paths, output, reviews=None):
     paths = sorted(paths, key=lambda p: p.name)
     if not paths or len(set(p.name for p in paths)) != len(paths):
@@ -65,44 +104,12 @@ def build(paths, output, reviews=None):
             db.execute("BEGIN")
             digest = hashlib.sha256(str(VERSION).encode())
             count = 0
-            patterns = {a: re.compile(pattern) for a, pattern in ATTRS.items()}
             for path in paths:
                 for product in iter_catalog(path):
                     count += 1
                     body = product.model_dump_json().encode()
                     digest.update(body + b"\n")
-                    title = product.title
-                    details = " ".join([*product.features, *product.description])
-                    text = (title + " " + details).casefold()
-                    flags = sum(
-                        FLAGS[a]
-                        for a, pattern in patterns.items()
-                        if pattern.search(text) and text_evidence(text, a)
-                    )
-                    db.execute(
-                        "INSERT INTO docs VALUES(?,?,?,?,?,?,?,?,?,?)",
-                        (
-                            count,
-                            product.product_id,
-                            path.name,
-                            product.source.record_id,
-                            title,
-                            product.price,
-                            product.currency,
-                            product.average_rating,
-                            product.rating_number,
-                            flags,
-                        ),
-                    )
-                    db.execute("INSERT INTO payload VALUES(?,?)", (count, body))
-                    db.execute(
-                        "INSERT INTO words(rowid,title,details) VALUES(?,?,?)",
-                        (count, title, details[:1800]),
-                    )
-                    for family in (*FAMILIES, "wound wash"):
-                        ok, label = relation(Target(family), title)
-                        if ok or label:
-                            db.execute("INSERT INTO links VALUES(?,?,?)", (family, label, count))
+                    insert_product(db, count, product, body)
                 print(path.name, count, flush=True)
             if not count:
                 raise ValueError("Empty catalog")

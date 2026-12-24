@@ -30,13 +30,23 @@ from aislerank.schemas.catalog import (
 
 
 class ProductService:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, *, feedback=None) -> None:
+        if settings.feedback_model and settings.feedback_model.is_dir():
+            import json
+            from pathlib import Path
+
+            manifest = json.loads((settings.feedback_model / "active.json").read_text())
+            model = Path(manifest["model"])
+            if hashlib.sha256(model.read_bytes()).hexdigest() != manifest["digest"]:
+                raise ValueError("Ranker digest mismatch")
+            settings = settings.model_copy(update={"feedback_model": model})
         self.settings = settings
         self._lock = Lock()
         self.cache = None
         artifacts = [
             p
             for p in (
+                settings.query_rules,
                 settings.ranker_path,
                 settings.feedback_model,
                 settings.tower_path,
@@ -80,15 +90,25 @@ class ProductService:
 
             self.features = Online(settings.feast_url, 0.08)
             self.strategy += "-hourly"
+        self.rewrites = {}
+        if settings.query_rules:
+            import json
+
+            self.rewrites = json.loads(settings.query_rules.read_text())
         self._queries = Counter()
         self._products: tuple[Product, ...] | Indexed = ()
         self._retriever: TfidfRetriever | BM25 | Hybrid | Elastic | Indexed | None = None
-        if settings.postgres_dsn:
+        if feedback is not None:
+            self.feedback = feedback
+        elif settings.postgres_dsn:
             from aislerank.data.shared import SharedFeedback
 
             self.feedback = SharedFeedback(settings)
         else:
             self.feedback = Feedback(settings.feedback_db)
+        from aislerank.recommendation.policy import Policy
+
+        self.policy = Policy(settings)
         self._recommender = None
         self._catalog_id = settings.catalog_id
         self._price_currencies: list[str] = []
@@ -130,6 +150,20 @@ class ProductService:
                             + ("-adaptive" if self.settings.adaptive_fusion else "")
                         )
                         index.vectors.timer = getattr(self, "stage_timer", None)
+                        if self.cache:
+                            self.cache.release = self.strategy
+                    if self.settings.matching_root:
+                        from aislerank.retrieval.matching import Matching
+
+                        index.matching = Matching(
+                            self.settings.matching_root, index, self.settings.matching_modes
+                        )
+                        self.strategy = self.strategy.replace(
+                            "-indexed-lexical-", "-indexed-matching-"
+                        )
+                        self.strategy += (
+                            "-" + index.matching.version + "-" + "-".join(index.matching.modes)
+                        )
                         if self.cache:
                             self.cache.release = self.strategy
                     index.channel_counts = getattr(self, "channel_counts", None)
@@ -216,6 +250,14 @@ class ProductService:
                 if self.settings.catalog_id != "unconfigured"
                 else f"catalog-{digest.hexdigest()[:16]}"
             )
+            if (
+                self.policy.generated or self.policy.graph or self.policy.model
+            ) and self.settings.catalog_id == "unconfigured":
+                from aislerank.recommendation.policy import identity
+
+                self.policy.catalog_alias = identity(
+                    sorted(products, key=lambda p: p.source.dataset)
+                )
             # Publish the complete index last; other requests never see a partial build.
             self._retriever = retriever
 
@@ -229,9 +271,31 @@ class ProductService:
         return self._search(request)
 
     def suggest(self, prefix, limit):
-        return complete(prefix, self._queries, limit)
+        base = complete(prefix, self._queries, limit)
+        if not self.rewrites:
+            return base
+        self._ensure_loaded()
+        if self.rewrites["catalog"] != self._catalog_id:
+            return base
+        hot = [q for q in self.rewrites["hot"] if q.startswith(prefix.strip().casefold())]
+        return list(dict.fromkeys(hot + base))[:limit]
 
     def _search(self, request: SearchRequest) -> SearchResponse:
+        if self.rewrites and request.sort == "relevance":
+            from aislerank.retrieval.rewrite import normalize
+
+            self._ensure_loaded()
+            target = self.rewrites["rules"].get(normalize(request.query))
+            if target and self.rewrites["catalog"] == self._catalog_id:
+                original = request.query
+                baseline = self._retrieve_page(request)
+                if baseline.total_matches == 0:
+                    result = self._retrieve_page(request.model_copy(update={"query": target}))
+                    return result.model_copy(update={"query": original})
+                return baseline
+        return self._retrieve_page(request)
+
+    def _retrieve_page(self, request):
         try:
             intent = parse(
                 request.query,
@@ -440,24 +504,34 @@ class ProductService:
         )
 
     def recommend_products(
-        self, request: RecommendationRequest, *, mode=None
+        self, request: RecommendationRequest, *, mode=None, candidate=False
     ) -> RecommendationResponse:
         self._ensure_loaded()
         strength = self.settings.mmr_strength
         mode = mode or self.recommendation_mode(request.user_id)
-        limit = request.top_k * (4 if strength else 1)
-        if isinstance(self._retriever, Indexed):
-            items = self._retriever.recommend(
-                self.feedback.recent(request.user_id),
-                limit,
-                mode,
-            )
+        enabled = self.policy.enabled and (candidate or not self.settings.recommendation_shadow)
+        limit = request.top_k * (4 if strength or enabled else 1)
+        recent = self.feedback.recent(request.user_id)
+
+        def response(items):
+            if enabled:
+                items = self.policy.rank(self, request.user_id, recent, items, request.top_k)
             return RecommendationResponse(
                 price_currencies=self._price_currencies,
                 user_id=request.user_id,
                 catalog_id=self._catalog_id,
-                items=diversify(items, request.top_k, strength, mode) if strength else items,
+                items=diversify(items, request.top_k, strength, mode)
+                if strength
+                else items[: request.top_k],
             )
+
+        if isinstance(self._retriever, Indexed):
+            items = self._retriever.recommend(
+                recent,
+                limit,
+                mode,
+            )
+            return response(items)
         with self._lock:
             if self._recommender is None:
                 path = self.settings.review_events
@@ -470,16 +544,7 @@ class ProductService:
         ids = self._recommender.recommend(
             request.user_id,
             limit,
-            self.feedback.recent(request.user_id),
+            recent,
             mode,
         )
-        return RecommendationResponse(
-            price_currencies=self._price_currencies,
-            user_id=request.user_id,
-            catalog_id=self._catalog_id,
-            items=diversify(
-                [self._recommender.catalog[p] for p in ids], request.top_k, strength, mode
-            )
-            if strength
-            else [self._recommender.catalog[p] for p in ids],
-        )
+        return response([self._recommender.catalog[p] for p in ids])

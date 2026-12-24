@@ -1,6 +1,7 @@
 """Account data rights and scheduled retention for the shared platform."""
 
 import argparse
+import hashlib
 import json
 import os
 import time
@@ -16,6 +17,9 @@ OWNED = dict(
     checkpoints="owner",
     rank_lists="visitor",
     rank_activity="visitor",
+    ad_trials="visitor",
+    client_errors="actor",
+    experiment_lists="visitor",
 )
 
 
@@ -46,6 +50,10 @@ def cleanup(db, apply=False):
     expire("chats", "updated<to_timestamp(:t)", "chats")
     expire("checkpoints", "saved<:t", "traces")
     expire("rank_audit", "ts<to_timestamp(:t)", "audit")
+    expire("experiment_lists", "created<to_timestamp(:t)", "events")
+    expire("client_errors", "minute*60<:t", "traces")
+    expire("tool_quota", "minute*60+60<:t", "events")
+    expire("ad_trials", "created<to_timestamp(:t)", "events")
     expire("ad_delivery", "created<to_timestamp(:t)", "billing")
     lock = " for update" if apply else ""
     counts.update(preferences=0, receipts=0)
@@ -146,6 +154,14 @@ def mount(routes, require, engine, clear):
                 args,
             )
             db.execute(text("select pg_advisory_xact_lock(hashtextextended(:u,1))"), args)
+            actor = hashlib.sha256(args["u"].encode()).hexdigest()[:24]
+            db.execute(text("delete from tool_quota where actor=:a"), dict(a=actor))
+            db.execute(
+                text(
+                    "update rank_audit set details=details-'actor' where action='tool' and details->>'actor'=:a"
+                ),
+                dict(a=actor),
+            )
             for t, col in OWNED.items():
                 db.execute(text(f"delete from {t} where {col}=:u"), args)
             db.execute(

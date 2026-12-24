@@ -10,22 +10,23 @@ from torch import nn
 
 
 class Multi(nn.Module):
-    def __init__(self, kind):
+    def __init__(self, kind, tasks=2):
         super().__init__()
         self.kind = kind
+        self.tasks = tasks
         self.embed = nn.Embedding(10240, 6)
         self.experts = nn.ModuleList(nn.Sequential(nn.Linear(60, 16), nn.ReLU()) for _ in range(4))
-        self.heads = nn.ModuleList(nn.Linear(16, 1) for _ in range(2))
-        self.gates = nn.ModuleList(nn.Linear(60, 4) for _ in range(2))
+        self.heads = nn.ModuleList(nn.Linear(16, 1) for _ in range(tasks))
+        self.gates = nn.ModuleList(nn.Linear(60, 4) for _ in range(tasks))
 
     def forward(self, fields):
         x = self.embed(fields).flatten(1)
         h = torch.stack([layer(x) for layer in self.experts], 1)
         out = []
-        for i in range(2):
+        for i in range(self.tasks):
             if self.kind in {"ple", "mmoe"}:
                 gate = self.gates[i](x)
-                if self.kind == "ple":
+                if self.kind == "ple" and i < 2:
                     gate[:, 1 - i] = -torch.inf
                 hidden = (gate.softmax(1)[:, :, None] * h).sum(1)
             else:

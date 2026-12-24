@@ -49,6 +49,22 @@ class Settings(BaseSettings):
     candidate_policy: Literal["legacy", "equal", "rrf", "rules", "learned"] = "legacy"
     candidate_budget: int = Field(default=300, ge=1)
     channel_weights: dict[str, float] = {}
+    matching_root: Path | None = None
+    matching_modes: list[Literal["splade", "colbert"]] = ["splade", "colbert"]
+    graph_rec_path: Path | None = None
+    dwell_weight: float = Field(default=0, ge=0, le=1)
+    revenue_weight: float = Field(default=0, ge=0, le=1)
+    replica_root: Path | None = None
+    replica_number: int = Field(default=0, ge=0)
+    query_rules: Path | None = None
+    recommendation_shadow: bool = False
+    realtime_profile: bool = False
+    explore: Literal["off", "ucb", "thompson"] = "off"
+    multitask_path: Path | None = None
+    generative_path: Path | None = None
+    ad_pricing: Literal["legacy", "gsp", "vcg"] = "legacy"
+    reserve_ecpm: int = Field(default=1, ge=1)
+    ad_holdout: int = Field(default=0, ge=0, le=100)
     graph_enabled: bool = False
     mmr_strength: float = Field(default=0, ge=0, le=1)
     adaptive_fusion: bool = False
@@ -95,6 +111,8 @@ class Settings(BaseSettings):
                 or not set(e.whitelist.values()) <= e.variants.keys()
             ):
                 raise ValueError("Invalid experiment")
+            if e.layer == "search" and not e.variants.keys() <= {"base", "candidate"}:
+                raise ValueError("Unknown search variant")
             if e.layer == "recommendation" and not e.variants.keys() <= {
                 "hybrid",
                 "itemcf",
@@ -112,6 +130,10 @@ class Settings(BaseSettings):
                 len(other.whitelist) for other in group
             ) != len({k for other in group for k in other.whitelist}):
                 raise ValueError("Experiment conflict")
+        if self.matching_root and (self.engine != "indexed" or not self.matching_modes):
+            raise ValueError("Matching requires indexed retrieval and at least one channel")
+        if self.replica_root and self.engine != "indexed":
+            raise ValueError("Replica switching uses the indexed engine")
         if self.account_secret and (
             not self.gateway_secret
             or self.account_secret in {self.gateway_secret, self.pilot_secret}

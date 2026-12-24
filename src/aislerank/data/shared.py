@@ -45,6 +45,7 @@ class SharedFeedback:
             else None
         )
         self.origin = settings.event_origin
+        self.layers = {exp.id: exp.layer for exp in settings.experiments}
 
     def register(
         self,
@@ -56,6 +57,8 @@ class SharedFeedback:
         session=None,
         trace=None,
         assignments=None,
+        surface=None,
+        served=None,
     ):
         cards = [[p.product_id, p.source.dataset, p.source.record_id] for p in result.items]
         with self.engine.begin() as db:
@@ -74,6 +77,23 @@ class SharedFeedback:
                     cards=json.dumps(cards),
                 ),
             )
+            groups = {
+                key: value
+                for key, value in (assignments or {}).items()
+                if self.layers.get(key, surface) == surface
+            }
+            if surface and groups:
+                db.execute(
+                    text("""insert into experiment_lists(request,assigned,served,surface,visitor)
+                  values(:r,cast(:data as jsonb),:actual,:surface,:u)"""),
+                    dict(
+                        r=request,
+                        data=json.dumps(groups),
+                        actual=served or strategy,
+                        surface=surface,
+                        u=visitor,
+                    ),
+                )
         return result.model_copy(update={"request_id": request})
 
     def attribute(self, event, visitor):
@@ -120,6 +140,7 @@ class SharedFeedback:
                 visitor=event.user_id,
                 item=event.product_id,
                 kind=event.kind,
+                dwell_ms=getattr(event, "dwell_ms", None),
                 ts=event.event_time or int(time.time()),
                 request=event.request_id,
                 position=event.position,
@@ -136,10 +157,10 @@ class SharedFeedback:
     def insert(self, row):
         with self.engine.begin() as db:
             created = db.execute(
-                text("""insert into rank_activity(id,visitor,item,kind,ts,request,position,received,experiment,catalog,source,line,vector,origin,session_id,trace_id,assignments) values
+                text("""insert into rank_activity(id,visitor,item,kind,ts,request,position,received,experiment,catalog,source,line,vector,origin,session_id,trace_id,assignments,dwell_ms) values
               (:id,:visitor,:item,:kind,:ts,:request,:position,:received,:experiment,:catalog,:source,:line,
-              cast(:vector as jsonb),:origin,:session,:trace,cast(:assignments as jsonb)) on conflict(id) do nothing returning id"""),
-                {"session": None, "trace": None, "assignments": None, **row},
+              cast(:vector as jsonb),:origin,:session,:trace,cast(:assignments as jsonb),:dwell_ms) on conflict(id) do nothing returning id"""),
+                {"session": None, "trace": None, "assignments": None, "dwell_ms": None, **row},
             ).scalar()
             if not created:
                 return False

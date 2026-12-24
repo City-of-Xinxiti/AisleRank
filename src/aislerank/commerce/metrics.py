@@ -34,7 +34,7 @@ def record(service, key, surface, version, visitor, items, elapsed, slot, fallba
 
 SQL = """
 with cohort as (
-select (m.created at time zone 'UTC')::date as day,m.*,events.*,orders.sales,d.charged,d.seen,d.price
+select (m.created at time zone 'UTC')::date as day,m.*,events.*,orders.sales,d.clicked,d.charged,d.seen,d.price,d.billing
 from commerce_metrics m
 left join ad_delivery d on d.request=m.id
 cross join lateral (
@@ -64,13 +64,21 @@ case when exists(select from attributed_orders) then round(count(sales)::numeric
 round(sum(sales)/nullif(count(distinct actor),0),2) cents_per_user,
 count(*) filter(where slot and not served) unfilled,count(*) filter(where fallback) fallbacks,
 sum(organic) organic_clicks,round(avg(served::int) filter(where slot),4) fill,
-count(seen) ad_views,count(charged) ad_clicks,coalesce(sum(price) filter(where charged is not null),0) simulated_cpc_total,
+count(seen) ad_views,count(clicked) ad_clicks,coalesce(sum(price) filter(where charged is not null and billing='cpc'),0) simulated_cpc_total,coalesce(sum(price) filter(where charged is not null),0) simulated_total,
 round((percentile_cont(.95) within group(order by latency))::numeric,2) p95_ms,sum(cost) cost
 from cohort group by day,surface,version,category,mode order by day desc,surface,version
 """
 
 
 def mount(routes, require, engine):
+    @routes.get("/analytics/ads")
+    def ads(request: Request, start: date | None = None, end: date | None = None):
+        from aislerank.commerce.auction import attribution, lift
+
+        require(request, "admin")
+        with engine(request).connect() as db:
+            return dict(credit=attribution(db, start, end), lift=lift(db, start, end))
+
     @routes.get("/analytics/offline")
     def offline(
         request: Request,

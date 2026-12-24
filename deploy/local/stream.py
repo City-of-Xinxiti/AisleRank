@@ -5,17 +5,19 @@ import os
 import time
 from collections import defaultdict
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pandas as pd
 from confluent_kafka import Consumer
 from feast import FeatureStore
-from stack import STATE
 
-os.chdir(STATE)
+os.chdir(
+    os.environ.get("RANK_FEAST_REPO", Path(__file__).resolve().parents[3] / ".tools/rank-local")
+)
 store = FeatureStore(repo_path=".")
 consumer = Consumer(
     {
-        "bootstrap.servers": "127.0.0.1:9092",
+        "bootstrap.servers": os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092"),
         "group.id": "rank-online-v5",
         "enable.auto.commit": False,
         "auto.offset.reset": "earliest",
@@ -37,7 +39,7 @@ try:
                 raise RuntimeError(msg.error())
             if not msg.value():
                 continue
-            row = json.loads(msg.value())
+            row = {**json.loads(msg.key() or b"{}"), **json.loads(msg.value())}
             key = (row["user_id"], row["bucket"])
             if row["kind"] in ("click", "impression") and key[1] == now - now % 3600:
                 values[key][row["kind"]] = row["total"]

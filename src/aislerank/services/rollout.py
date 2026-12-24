@@ -11,7 +11,8 @@ def evaluate(pool, search):
     results = {name: [] for name in ("base", "candidate")}
     snapshots = {}
     for q, groups in pool["grades"].items():
-        grades = {p: int(g) for g, ids in groups.items() for p in ids.split()}
+        typed = pool.get("format") == 2
+        grades = {p: int(g) for g, ids in groups.items() for p in (ids if typed else ids.split())}
         relevant = {p for p, g in grades.items() if g >= 2}
         if not relevant:
             raise ValueError("Missing positive labels")
@@ -24,7 +25,14 @@ def evaluate(pool, search):
                 or snapshots.setdefault(name, snapshot) != snapshot
             ):
                 raise ValueError("Search snapshot changed")
-            ids = [p["product_id"] for p in data["items"]][:10]
+            if typed:
+                from aislerank.evaluation.blind import item_key
+
+                ids = [item_key(p) for p in data["items"][:10]]
+                if not ids or len(set(ids)) != len(ids):
+                    raise ValueError("Missing or duplicate results")
+            else:
+                ids = [p["product_id"] for p in data["items"]][:10]
             rows.append(
                 (
                     ndcg_at_k(ids, grades),

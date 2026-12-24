@@ -43,5 +43,17 @@ async def authenticate(request: Request):
     expected = hmac.digest(secret.encode(), data.encode(), "sha256").hex()
     if not hmac.compare_digest(expected.encode(), headers.get("x-aisle-signature", "").encode()):
         raise HTTPException(401, "请重新访问。")
+    allocation = headers.get("x-aisle-allocation")
+    if allocation and not service:
+        import json
+
+        sig = hmac.digest(
+            secret.encode(), f"allocation:{expected}:{allocation}".encode(), "sha256"
+        ).hex()
+        if not hmac.compare_digest(
+            sig.encode(), headers.get("x-aisle-allocation-sig", "").encode()
+        ):
+            raise HTTPException(401, "请刷新后重试。")
+        request.state.allocation = json.loads(allocation)
     request.state.visitor = visitor
     request.state.service = service

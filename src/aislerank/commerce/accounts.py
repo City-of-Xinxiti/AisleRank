@@ -13,7 +13,7 @@ from pydantic import EmailStr, Field
 from sqlalchemy import text
 
 from aislerank.api.identity import authenticate
-from aislerank.commerce import ads, metrics, retention
+from aislerank.commerce import ads, diagnostics, metrics, retention
 from aislerank.schemas.catalog import ContractModel
 
 
@@ -271,4 +271,5 @@ def grant(owner: str, role: Literal["shopper", "advertiser"], request: Request):
 
 ads.mount(routes, require, engine)
 metrics.mount(routes, require, engine)
+diagnostics.mount(routes, require, engine)
 retention.mount(routes, require, engine, clear)

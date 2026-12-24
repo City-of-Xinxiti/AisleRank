@@ -48,7 +48,7 @@ def pairs(db, catalog, now):
       ) positive FROM impressions i
       WHERE i.shown<=?
     )
-    SELECT a.user,a.request,a.shown,a.vector,b.vector FROM labels a JOIN labels b
+    SELECT a.user,a.request,a.shown,a.vector,b.vector,a.position FROM labels a JOIN labels b
     ON a.user=b.user AND a.request=b.request AND a.strategy=b.strategy AND b.position<a.position AND b.item<>a.item
     WHERE a.positive AND NOT b.positive ORDER BY a.shown,a.user,a.request,a.position,b.position
     """,
@@ -93,7 +93,7 @@ def attribution(db, catalog, now):
     ]
 
 
-def train(db, catalog, output, now):
+def train(db, catalog, output, now, debias=False):
     samples = pairs(db, catalog, now)
     groups = list(dict.fromkeys((u, r) for u, r, *_ in samples))
     report = dict(pairs=len(samples), requests=len(groups), catalog=catalog, published=False)
@@ -102,11 +102,38 @@ def train(db, catalog, output, now):
         return report
     split = set(groups[: int(0.8 * len(groups))])
     train_mask = np.array([(u, r) in split for u, r, *_ in samples])
-    x = np.array([np.array(json.loads(a)) - json.loads(b) for _, _, _, a, b in samples])
+    x = np.array([np.array(json.loads(a)) - json.loads(b) for _, _, _, a, b, _ in samples])
     times = np.array([t for _, _, t, *_ in samples])[train_mask]
     half_life = 30 * 86400
     recency = np.exp2(np.maximum(-12, (times - times.max()) / half_life))
     report["half_life_days"] = 30
+    if debias:
+        cutoff = int(min(t for u, r, t, *_ in samples if (u, r) not in split))
+        stats = attribution(db, catalog, cutoff - 1)
+        rates = {}
+        for row in stats:
+            totals = rates.setdefault(row["position"], [1, 10])
+            totals[0] += row["clicks"]
+            totals[1] += row["impressions"]
+        ctr = {p: c / n for p, (c, n) in rates.items()}
+        first = ctr.get(1, 0.1)
+        ips = np.array(
+            [
+                min(10, max(1, first / ctr.get(pos, first)))
+                for u, r, _, a, b, pos in samples
+                if (u, r) in split
+            ]
+        )
+        report["position_ctr"] = ctr
+        report["max_ips"] = float(ips.max())
+        baseline = LogisticRegression(fit_intercept=False).fit(
+            np.vstack([x[train_mask], -x[train_mask]]),
+            np.repeat([1, 0], train_mask.sum()),
+            sample_weight=np.tile(recency, 2),
+        )
+        base = x[~train_mask] @ baseline.coef_[0]
+        report["baseline_accuracy"] = float(np.mean((base > 0) + 0.5 * (base == 0)))
+        recency *= ips / ips.mean()
     model = LogisticRegression(fit_intercept=False).fit(
         np.vstack([x[train_mask], -x[train_mask]]),
         np.repeat([1, 0], train_mask.sum()),
@@ -119,7 +146,9 @@ def train(db, catalog, output, now):
         validation_pairs=len(predictions),
         pair_accuracy=float(np.mean((predictions > 0) + 0.5 * (predictions == 0))),
     )
-    if report["pair_accuracy"] > 0.5:
+    if report["pair_accuracy"] > 0.5 and report["pair_accuracy"] >= report.get(
+        "baseline_accuracy", 0
+    ):
         output.parent.mkdir(parents=True, exist_ok=True)
         temp = output.with_suffix(".tmp")
         temp.write_text(json.dumps(dict(version=1, catalog=catalog, weights=weights.tolist())))

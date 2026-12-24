@@ -63,7 +63,9 @@ def assignments(user, experiments, now=None):
         if forced:
             result[forced.id] = forced.whitelist[user]
         else:
-            options = {(e.id, name): weight for e in group for name, weight in e.variants.items()}
+            options = {
+                (e.id, name): weight for e in group for name, weight in sorted(e.variants.items())
+            }
             choice = assignment(user, layer, options)
             if choice != "hybrid":
                 result[choice[0]] = choice[1]

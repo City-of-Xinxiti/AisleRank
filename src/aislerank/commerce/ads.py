@@ -34,6 +34,7 @@ class Campaign(ContractModel):
     starts: int = Field(default=0, ge=0)
     ends: int = Field(default=253402300799, le=253402300799)
     draft: bool = False
+    billing: Literal["cpc", "ocpm"] = "cpc"
 
 
 JOIN = " from campaigns c join ad_groups g on g.campaign=c.id join creatives a on a.group_id=g.id "
@@ -48,6 +49,8 @@ def mount(routes, require, engine):
         user = require(request, "admin", "advertiser")
         item = request.app.state.service.get_product(spec.product_id).item
         tag = classify(item.title.casefold())
+        if spec.billing == "ocpm" and request.app.state.settings.ad_pricing == "legacy":
+            raise HTTPException(422, "当前投放模式支持 CPC，请选择按点击计费。")
         if (
             spec.ends <= spec.starts
             or not spec.bid <= spec.hourly <= spec.daily
@@ -56,7 +59,7 @@ def mount(routes, require, engine):
             raise HTTPException(422, "请检查时间、出价和预算。")
         cid, gid, aid = [uuid4().hex for _ in range(3)]
         target = spec.model_dump(
-            include={"keywords", "category", "brand", "low", "high", "currency"}
+            include={"keywords", "category", "brand", "low", "high", "currency", "billing"}
         )
         with engine(request).begin() as db:
             db.execute(
@@ -100,7 +103,7 @@ def mount(routes, require, engine):
                     FIELDS
                     + ",stats.*"
                     + JOIN
-                    + """ cross join lateral (select count(seen) impressions,count(charged) clicks,coalesce(sum(price) filter(where charged is not null),0) spend from ad_delivery where campaign=c.id) stats where c.owner=:u or :admin order by c.name"""
+                    + """ cross join lateral (select count(seen) impressions,count(clicked) clicks,coalesce(sum(price) filter(where charged is not null),0) spend from ad_delivery where campaign=c.id) stats where c.owner=:u or :admin order by c.name"""
                 ),
                 dict(u=user["id"], admin=user["role"] == "admin"),
             )
@@ -160,7 +163,20 @@ def matches(ad, p, query):
     return True
 
 
-def mix(store, result, request, visitor, key, mode, diagnostics=None):
+def mix(
+    store,
+    result,
+    request,
+    visitor,
+    key,
+    mode,
+    diagnostics=None,
+    pricing="legacy",
+    reserve=1,
+    holdout=0,
+):
+    from aislerank.commerce.auction import clear, estimates
+
     if mode == "off" or request.sort != "relevance" or request.group_id or len(result.items) < 3:
         return result
     items = {p.product_id: p for p in result.items}
@@ -179,6 +195,19 @@ def mix(store, result, request, visitor, key, mode, diagnostics=None):
             pool = [a for a in rows if matches(a, items[a.item], query)]
             if not pool:
                 return result
+            if holdout:
+                from aislerank.services.releases import assignment
+
+                exp = f"{pricing}-{mode}-{holdout}-{result.catalog_id}"
+                control = assignment(visitor, exp, {"control": holdout}) == "control"
+                db.execute(
+                    text(
+                        "insert into ad_trials(request,visitor,control,experiment) values(:r,:u,:c,:e)"
+                    ),
+                    dict(r=key, u=visitor, c=control, e=exp),
+                )
+                if control:
+                    return result
             day = int(time.time()) // 86400
             keys = {
                 a.id: f"ads:limit:{day}:{a.ad_id}:" + sha256(visitor.encode()).hexdigest()
@@ -211,20 +240,31 @@ def mix(store, result, request, visitor, key, mode, diagnostics=None):
                         pass
                 remaining = min(ad.daily - usage.daily, ad.hourly - usage.hourly)
                 if remaining > 0 and usage.freq < ad.cap:
-                    eligible.append((min(remaining, ad.bid), ad))
+                    eligible.append((remaining, ad))
             if not eligible:
                 return result
-            eligible.sort(key=lambda pair: -pair[0])
-            bid, ad = eligible[0]
-            second = next((int(b) for b, a in eligible[1:] if a.owner != ad.owner), 0)
-            price = min(int(bid), second + 1)
-            pos = 3 if mode == "fixed" else (2 if second else 3)
+            forecasts = estimates(db, [a.ad_id for _, a in eligible]) if pricing != "legacy" else {}
+            chosen = clear(eligible, forecasts, pricing, reserve)
+            if not chosen:
+                return result
+            ad, price, billing, details = chosen
+            pos = 3 if mode == "fixed" else (2 if details["runner_up"] else 3)
             params = dict(c=ad.id, u=visitor, a=ad.ad_id)
             db.execute(
                 text(
-                    "insert into ad_delivery(request,ad_id,campaign,visitor,position,price,mode,reason) values(:r,:a,:c,:u,:p,:v,:m,:t)"
+                    "insert into ad_delivery(request,ad_id,campaign,visitor,position,price,mode,reason,billing,pricing,forecasts) values(:r,:a,:c,:u,:p,:v,:m,:t,:bill,:algo,cast(:details as jsonb))"
                 ),
-                dict(**params, r=key, p=pos, v=price, m=mode, t=json.dumps(ad.target)),
+                dict(
+                    **params,
+                    r=key,
+                    p=pos,
+                    v=price,
+                    m=mode,
+                    t=json.dumps(ad.target),
+                    bill=billing,
+                    algo=pricing,
+                    details=json.dumps(details),
+                ),
             )
             selected = items[ad.item]
             cards = [p for p in result.items if p is not selected]
@@ -257,12 +297,15 @@ def settle(db, row):
         return
     if row["kind"] == "impression":
         db.execute(
-            text("update ad_delivery set seen=now() where request=:r and seen is null"), args
+            text(
+                "update ad_delivery set seen=now(),charged=case when billing='ocpm' then now() else charged end where request=:r and seen is null"
+            ),
+            args,
         )
     if row["kind"] == "click":
         db.execute(
             text(
-                "update ad_delivery set charged=now() where request=:r and seen is not null and charged is null"
+                "update ad_delivery set clicked=now(),charged=coalesce(charged,now()) where request=:r and seen is not null and clicked is null"
             ),
             args,
         )

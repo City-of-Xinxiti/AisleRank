@@ -47,7 +47,10 @@ def decision(args):
         ):
             raise ValueError("Live model gate failed")
         return "candidate.json", dict(model=str(model), sha256=digest, run_id=report["run_id"])
-    report = evaluate(json.loads(args.labels.read_text(encoding="utf8")), search)
+    from aislerank.evaluation.blind import verify
+
+    pool = json.loads(args.labels.read_text(encoding="utf8"))
+    report = evaluate(verify(pool) if args.command == "promote" else pool, search)
     if args.command == "evaluate" or not eligible(report):
         return None, report
     snapshot = report["candidate"]["snapshot"]

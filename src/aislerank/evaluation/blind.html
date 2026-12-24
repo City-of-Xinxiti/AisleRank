@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>AisleRank · 双人盲标</title>
+<style>
+body{background:#f3f6f5;color:#152f37;font:16px/1.6 system-ui;margin:6vh auto;width:min(92%,800px)}
+header,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+main{background:white;padding:clamp(18px,4vw,46px);border:1px solid #dae2e3;border-radius:16px;margin:20px auto}
+input,textarea,button{font:inherit;padding:9px;border:1px solid #b9cdd2;border-radius:8px;background:white}
+button{cursor:pointer}button:hover,button:focus{background:#126459;color:white}
+textarea{width:100%;box-sizing:border-box}h2{font-size:20px;font-weight:500}small,p{color:#456373;overflow-wrap:anywhere}
+#msg{color:#a03618}hr{border:0;border-top:1px solid #dae2e3}
+</style>
+<header><b>AisleRank · 搜索相关性复核</b><input id="token" type="password" placeholder="标注口令"><button id="go">进入队列</button></header>
+<main hidden><small id="remaining"></small><h1></h1><hr><h2></h2><small id="source"></small><p id="votes"></p>
+<label>评分依据<textarea rows="3" maxlength="500" placeholder="记录商品属性与查询条件的匹配情况"></textarea></label>
+<footer><button>0　无关</button><button>1　弱相关</button><button>2　相关</button><button>3　完全符合</button></footer></main>
+<p id="msg" role="status"></p><p id="stats"></p>
+<script>
+const el=q=>document.querySelector(q)
+let task,busy=false,token
+async function call(path,data){
+ const res=await fetch(path,{method:data?'POST':'GET',headers:{'X-Review':token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const result=await res.json()
+ if(!res.ok)throw Error(typeof result.detail==="string"?result.detail:'请填写评分依据。')
+ return result
+}
+async function load(grade){
+ if(busy)return
+ busy=true
+ try{
+ if(grade===undefined){
+ token=el('#token').value;el('main').hidden=true;el('#stats').textContent=''
+ }else await call('/grade',{key:task.key,grade,evidence:el('textarea').value.trim()})
+ task=await call('/next')
+ el('main').hidden=!task.remaining
+ el('#msg').textContent=task.remaining?'':'当前队列已完成。'
+ if(task.remaining){
+ el('#remaining').textContent='剩余 '+task.remaining+' 组'
+ el('h1').textContent=task.q;el('h2').textContent=task.title
+ el('#source').textContent=task.source.join(' / ')
+ el('#votes').textContent=task.votes?Object.values(task.votes).map(v=>v.join(' 分 · ')).join('　'):''
+ el('textarea').value=''
+ }
+ if(task.judge){
+ const s=await call('/stats')
+ el('#stats').textContent='双人完成 '+s.pairs+' 组　 一致率 '+(s.agreement?.toFixed(3)??'—')+'　 Cohen’s κ '+(s.kappa?.toFixed(3)??'—')
+ }
+ }catch(e){el('#msg').textContent=e.message}finally{busy=false}
+}
+el('#go').onclick=()=>load()
+document.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>load(i))
+</script></html>

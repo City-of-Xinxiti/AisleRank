@@ -101,29 +101,56 @@ class BertCUDA:
         return F.normalize(out).cpu().numpy()
 
 
-def build(index, folder, out, previous=None):
-    encoder = BertCUDA(folder)
+def build(index, folder, out, previous=None, previous_index=None, cpu=False):
+    if cpu:
+        from aislerank.retrieval.multilingual import Multilingual
+
+        encoder = Multilingual(folder)
+    else:
+        encoder = BertCUDA(folder)
     digest = fingerprint(folder)
     with closing(sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         _, catalog, count = db.execute("select * from manifest").fetchone()
         root = out / catalog / folder.name
         root.mkdir(parents=True, exist_ok=True)
         shards = []
-        rows = db.execute("select id,title from docs order by id")
+        old = None
+        if previous_index and previous:
+            meta = json.loads((previous / folder.name / "manifest.json").read_text())
+            if meta["encoder"] != digest or meta["catalog"] != previous.name:
+                raise ValueError("Previous embedding mismatch")
+            db.execute(
+                "attach database ? as old", (previous_index.resolve().as_uri() + "?mode=ro",)
+            )
+            if db.execute("select catalog from old.manifest").fetchone()[0] != previous.name:
+                raise ValueError("Previous index mismatch")
+            old = [np.load(previous / folder.name / name, mmap_mode="r") for name in meta["shards"]]
+            rows = db.execute("""select d.id,d.title,p.id from docs d left join old.docs p
+            on p.source=d.source and p.line=d.line and p.title=d.title order by d.id""")
+        else:
+            rows = db.execute("select id,title,null from docs order by id")
         start = 0
         while chunk := rows.fetchmany(8192):
-            if any(i != start + j + 1 for j, (i, _) in enumerate(chunk)):
+            if any(i != start + j + 1 for j, (i, _, _) in enumerate(chunk)):
                 raise ValueError("Expected dense document IDs")
-            titles = [s for _, s in chunk]
+            titles = [s for _, s, _ in chunk]
             key = hashlib.sha256((digest + json.dumps(titles)).encode()).hexdigest()
             path = root / (key + ".npy")
             if not path.exists():
                 if previous and (previous / folder.name / path.name).exists():
                     path.hardlink_to(previous / folder.name / path.name)
                 else:
-                    arr = np.vstack(
-                        [encoder.encode(titles[j : j + 512]) for j in range(0, len(chunk), 512)]
-                    )
+                    arr = np.empty((len(chunk), 384), dtype=np.float32)
+                    changed = []
+                    for j, (_, _, prior) in enumerate(chunk):
+                        if prior is None:
+                            changed.append(j)
+                        else:
+                            block, pos = divmod(prior - 1, 8192)
+                            arr[j] = old[block][pos]
+                    for j in range(0, len(changed), 128):
+                        take = changed[j : j + 128]
+                        arr[take] = encoder.encode([titles[i] for i in take])
                     if not np.allclose(np.linalg.norm(arr, axis=1), 1, atol=1e-4):
                         raise ValueError("Invalid embeddings")
                     tmp = path.with_suffix(".tmp.npy")
@@ -147,6 +174,7 @@ if __name__ == "__main__":
     p.add_argument("out", type=Path)
     p.add_argument("folders", type=Path, nargs="+")
     p.add_argument("--previous", type=Path)
+    p.add_argument("--cpu", action="store_true")
     args = p.parse_args()
     for folder in args.folders:
-        build(args.index, folder, args.out, args.previous)
+        build(args.index, folder, args.out, args.previous, cpu=args.cpu)

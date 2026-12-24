@@ -3,6 +3,7 @@
 import argparse
 import json
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
@@ -18,10 +19,12 @@ PREFIX = "Represent this sentence for searching relevant passages: "
 
 
 def build(path, base, folder):
-    faiss.omp_set_num_threads(6)
+    faiss.omp_set_num_threads(1 if sys.platform == "darwin" else 6)
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         _, catalog, count = db.execute("select * from manifest").fetchone()
-        sample = db.execute("select id,title from docs where id%2503=1 order by id").fetchall()
+        sample = db.execute(
+            "select id,title from docs where (id%2503=1 or id=1) order by id"
+        ).fetchall()
     root = base / catalog / folder.name
     meta = json.loads((root / "manifest.json").read_text())
     if meta["catalog"] != catalog or meta["encoder"] != fingerprint(folder):
@@ -39,15 +42,23 @@ def build(path, base, folder):
     exact = faiss.IndexFlatIP(384)
     exact.add(matrix)
     truth = exact.search(vectors, 100)[1]
-    approx = faiss.IndexIVFFlat(faiss.IndexFlatIP(384), 384, 512, faiss.METRIC_INNER_PRODUCT)
+    approx = faiss.IndexIVFFlat(
+        faiss.IndexFlatIP(384), 384, min(512, max(1, count // 40)), faiss.METRIC_INNER_PRODUCT
+    )
     approx.train(matrix[np.random.default_rng(42).choice(count, min(count, 60000), replace=False)])
     approx.add(matrix)
     trials = {}
     for n in (16, 32, 64, 128, 256, 512):
+        n = min(n, approx.nlist)
         approx.nprobe = n
         ids = approx.search(vectors, 100)[1]
         trials[n] = float(
-            np.mean([len(set(a) & set(b)) / 100 for a, b in zip(truth, ids, strict=True)])
+            np.mean(
+                [
+                    len((set(a) & set(b)) - {-1}) / min(100, count)
+                    for a, b in zip(truth, ids, strict=True)
+                ]
+            )
         )
         if trials[n] >= 0.98:
             break

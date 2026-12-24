@@ -1,6 +1,15 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    Response,
+)
 from pydantic import Field
 
 from aislerank.api.identity import authenticate
@@ -21,7 +30,9 @@ router = APIRouter(tags=["catalog"], dependencies=[Depends(authenticate)])
 
 
 def get_product_service(request: Request) -> ProductService:
-    return request.app.state.service
+    from aislerank.data.incremental import current
+
+    return current(request.app)
 
 
 Service = Annotated[ProductService, Depends(get_product_service)]
@@ -58,6 +69,9 @@ def search_products(
             http.state.request_id,
             service.settings.ad_mode,
             diagnostics,
+            service.settings.ad_pricing,
+            service.settings.reserve_ecpm,
+            service.settings.ad_holdout,
         )
         record(
             service,
@@ -81,13 +95,34 @@ def search_products(
     if hasattr(http.app.state, "search_hits"):
         http.app.state.search_hits.observe(result.total_matches)
     if visitor and not shadow and service.settings.postgres_dsn:
+        exps = service.settings.experiments
+        allocation = assignments(
+            visitor,
+            exps,
+            int(http.headers["x-aisle-time"])
+            if hasattr(http.state, "visitor") and "x-aisle-time" in http.headers
+            else None,
+        )
+        surface = None if getattr(http.state, "service", None) else "search"
+        route = getattr(http.state, "allocation", None)
+        if route:
+            eid, variant, served = route
+            for exp in exps:
+                if exp.layer == "search":
+                    allocation.pop(exp.id, None)
+            if eid:
+                allocation[eid] = variant
+        else:
+            served = "base"
         return service.feedback.register(
             visitor,
             http.state.request_id,
             result,
             result.strategy,
             params.q if params.sort == "relevance" else None,
-            assignments=assignments(visitor, service.settings.experiments),
+            assignments=allocation,
+            surface=surface,
+            served=served + "/" + result.strategy,
         )
     return result
 
@@ -110,19 +145,50 @@ def get_product(
 @router.get("/recommendations", response_model=RecommendationResponse)
 def recommend_products(
     params: Annotated[RecommendationRequest, Query()],
+    background: BackgroundTasks,
     http: Request,
     response: Response,
     service: Service,
 ) -> RecommendationResponse:
     visitor = getattr(http.state, "visitor", params.user_id)
     params = params.model_copy(update={"user_id": visitor})
-    allocation = assignments(visitor, service.settings.experiments)
+    allocation = assignments(
+        visitor,
+        service.settings.experiments,
+        int(http.headers["x-aisle-time"])
+        if hasattr(http.state, "visitor") and "x-aisle-time" in http.headers
+        else None,
+    )
     mode = service.recommendation_mode(visitor, allocation)
-    response.headers["X-Rank-Variant"] = mode
+    shadow = service.policy.enabled and service.settings.recommendation_shadow
+    variant = mode if shadow else mode + service.policy.suffix
+    response.headers["X-Rank-Variant"] = variant
     from time import perf_counter
 
     start = perf_counter()
     result = service.recommend_products(params, mode=mode)
+    if shadow:
+
+        def compare():
+            import logging
+
+            begin = perf_counter()
+            try:
+                other = service.recommend_products(params, mode=mode, candidate=True)
+                overlap = len(
+                    {p.product_id for p in result.items} & {p.product_id for p in other.items}
+                )
+                logging.getLogger("aislerank").info(
+                    "recommend_shadow version=%s overlap=%d count=%d duration_ms=%.2f",
+                    mode + service.policy.suffix,
+                    overlap,
+                    len(other.items),
+                    (perf_counter() - begin) * 1000,
+                )
+            except Exception:
+                logging.getLogger("aislerank").warning("Recommendation comparison failed")
+
+        background.add_task(compare)
     if service.settings.account_secret and not getattr(http.state, "service", None):
         from aislerank.commerce.metrics import record
 
@@ -130,7 +196,7 @@ def recommend_products(
             service,
             http.state.request_id,
             "recommendation",
-            mode,
+            variant,
             visitor,
             result.items,
             perf_counter() - start,
@@ -142,7 +208,12 @@ def recommend_products(
         )
     if service.settings.postgres_dsn:
         return service.feedback.register(
-            visitor, http.state.request_id, result, mode, assignments=allocation
+            visitor,
+            http.state.request_id,
+            result,
+            variant,
+            assignments=allocation,
+            surface=None if getattr(http.state, "service", None) else "recommendation",
         )
     return result
 
@@ -191,6 +262,7 @@ class Event(ContractModel):
     request_id: NonEmptyText
     position: int = Field(ge=1)
     kind: Literal["impression", "click", "favorite", "view", "cart", "purchase"]
+    dwell_ms: int | None = Field(default=None, ge=1, le=1800000)
     event_time: int | None = Field(default=None, ge=0, le=253402300799)
     experiment: NonEmptyText | None = None
     search_query: NonEmptyText | None = Field(default=None, max_length=512)
@@ -203,6 +275,8 @@ class Event(ContractModel):
 def record_event(event: Event, service: Service, http: Request):
     import time
 
+    if event.dwell_ms is not None and event.kind != "view":
+        raise HTTPException(422, "请检查浏览记录。")
     event = event.model_copy(update={"user_id": getattr(http.state, "visitor", event.user_id)})
     if service.settings.postgres_dsn:
         if event.kind == "purchase" and service.settings.event_origin != "synthetic":

@@ -19,7 +19,7 @@ from aislerank.recommendation.recommender import Feedback
 def snapshot(engine, db, catalog, origin, cutoff):
     digest = sha256()
     query = text("""select id, visitor,item,kind,ts,request,position,received,experiment,source,line,vector
-    from rank_activity where origin=:origin and catalog=:catalog and vector is not null
+    from rank_activity where origin=:origin and catalog=:catalog and vector is not null and ad_id is null
     and received<=:cutoff and ts<=:cutoff order by ts,id""")
     with engine.connect() as connection, db:
         rows = connection.execution_options(yield_per=1000).execute(
@@ -38,7 +38,7 @@ def snapshot(engine, db, catalog, origin, cutoff):
     return digest.hexdigest()
 
 
-def run(engine, root, catalog, origin):
+def run(engine, root, catalog, origin, debias=False, activate=False):
     import mlflow
 
     root = root.resolve()
@@ -48,7 +48,9 @@ def run(engine, root, catalog, origin):
     cutoff = int(time.time())
     with closing(Feedback(":memory:").connect()) as db:
         digest = snapshot(engine, db, catalog, origin, cutoff)
-        report = train(db, catalog, model, cutoff + (1801 if origin == "synthetic" else 0))
+        report = train(
+            db, catalog, model, cutoff + (1801 if origin == "synthetic" else 0), debias=debias
+        )
     report.update(origin=origin, cutoff=cutoff, dataset_sha256=digest)
     mlflow.set_tracking_uri("sqlite:///" + (root / "runs.db").as_posix())
     client = mlflow.MlflowClient()
@@ -83,6 +85,10 @@ def run(engine, root, catalog, origin):
                 tags={"sha256": report["sha256"], "catalog": catalog, "origin": origin},
             )
             report["model_version"] = version.version
+        if activate and report["published"]:
+            from aislerank.services.releases import publish
+
+            publish(root / origin, folder.name, model, catalog, True, report["pair_accuracy"], 0.5)
         path = folder / "report.json"
         path.write_text(json.dumps(report, indent=2))
         mlflow.log_artifact(str(path))
@@ -92,8 +98,19 @@ def run(engine, root, catalog, origin):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--debias", action="store_true")
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--catalog", required=True)
+    parser.add_argument("--catalog")
+    parser.add_argument("--activate", action="store_true")
+    parser.add_argument("--rollback", action="store_true")
     parser.add_argument("--origin", choices=("live", "synthetic"), default="live")
     args = parser.parse_args()
-    run(connect(Settings().postgres_dsn), **vars(args))
+    if args.rollback:
+        from aislerank.services.releases import rollback
+
+        print(rollback(args.root / args.origin))
+    else:
+        if not args.catalog:
+            parser.error("Catalog required")
+        del args.rollback
+        run(connect(Settings().postgres_dsn), **vars(args))

@@ -102,6 +102,9 @@ class Feedback:
         )
         with db:
             db.execute(
+                "create table if not exists event_dwell(id text primary key, dwell_ms integer)"
+            )
+            db.execute(
                 "create table if not exists event_trace(id text primary key,session text,trace text,assignments text)"
             )
             db.execute(
@@ -127,6 +130,8 @@ class Feedback:
                     event.position,
                 ),
             )
+            if cursor.rowcount and getattr(event, "dwell_ms", None):
+                db.execute("insert into event_dwell values(?,?)", (event.event_id, event.dwell_ms))
             if cursor.rowcount:
                 db.execute(
                     "insert into event_trace values(?,?,?,?)",

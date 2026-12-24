@@ -86,6 +86,7 @@ class Indexed:
         self.flights = [Lock() for _ in range(128)]
         self.weights = weights
         self.vectors = None
+        self.matching = None
         self.vector_recommendations = False
         self.retrieve = lru_cache(maxsize=48)(self._retrieve)
         self.fetch_lock = RLock()
@@ -140,7 +141,9 @@ class Indexed:
             request.max_price,
             request.min_rating,
             request.sort,
-            request.query if self.vectors and request.sort == "relevance" else "",
+            request.query
+            if (self.vectors or self.matching) and request.sort == "relevance"
+            else "",
         )
 
     def prepare(self):
@@ -248,7 +251,7 @@ class Indexed:
                 request.min_rating,
                 request.sort,
                 request.query
-                if self.vectors and not lexical and request.sort == "relevance"
+                if (self.vectors or self.matching) and not lexical and request.sort == "relevance"
                 else "",
                 request.per_group_limit,
             )
@@ -293,8 +296,15 @@ class Indexed:
             )
             if not posting:
                 return (), () if target.accessory else self.alternatives.get(target.family, ())
-        if self.vectors and original:
-            ctx.vector, fusion, channels = self.vectors.lookup(intent.query, original)
+        if (self.vectors or self.matching) and original:
+            channels = {}
+            if self.vectors:
+                ctx.vector, fusion, channels = self.vectors.lookup(intent.query, original)
+            if self.matching:
+                from aislerank.ranking.pipeline import fuse
+
+                channels = {**channels, **self.matching.search(intent.query)}
+                fusion = fuse(channels)
             ctx.trace.channels = {name: len(hits) for name, hits in channels.items()}
             if active.get():
                 for name, hits in channels.items():
@@ -386,14 +396,21 @@ class Indexed:
                     "speaker": r"speakers?",
                 }
                 anchor = next((anchors[w] for w in words if w in anchors), None)
-                if anchor:
+                if anchor or self.matching:
                     existing = {row[0] for row in rows}
                     keys = [
                         i
                         for i in fusion
                         if i not in existing
-                        and i in channels["bge"]
-                        and any(i in hits for name, hits in channels.items() if name != "bge")
+                        and (
+                            (
+                                i in channels.get("bge", {})
+                                and any(
+                                    i in hits for name, hits in channels.items() if name != "bge"
+                                )
+                            )
+                            or any(i in channels.get(k, {}) for k in ("splade", "colbert"))
+                        )
                     ]
                     if keys:
                         clauses = [*hard, "d.id in (" + ",".join("?" for _ in keys) + ")"]
@@ -403,7 +420,15 @@ class Indexed:
                             [*hard_params, *keys],
                         )
                         with self.fetch_lock:
-                            rows.extend(row for row in extra if match(anchor, row[2].casefold()))
+                            rows.extend(
+                                row
+                                for row in extra
+                                if (
+                                    match(anchor, row[2].casefold())
+                                    if anchor
+                                    else any(w in row[2].casefold() for w in words)
+                                )
+                            )
             if active.get():
                 stage("sql_recall", ((r[6], r) for r in rows))
             rows = filter_titles(rows, target, words)

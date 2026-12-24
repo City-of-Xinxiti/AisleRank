@@ -26,6 +26,7 @@ def import_events(store, path, origin):
         traced = db.execute(
             "select 1 from sqlite_master where type='table' and name='event_trace'"
         ).fetchone()
+        has_dwell = db.execute("select 1 from sqlite_master where name='event_dwell'").fetchone()
         for record in rows:
             meta = (
                 db.execute(
@@ -36,6 +37,14 @@ def import_events(store, path, origin):
             )
             session, trace, assignments = meta or (None, None, None)
             row = dict(record, origin=origin, session=session, trace=trace, assignments=assignments)
+            dwell = (
+                db.execute(
+                    "select dwell_ms from event_dwell where id=?", (record["id"],)
+                ).fetchone()
+                if has_dwell
+                else None
+            )
+            row["dwell_ms"] = dwell[0] if dwell else None
             store.insert(row)
             with store.engine.connect() as conn:
                 actual = dict(
@@ -63,7 +72,7 @@ def dispatch(engine, producer):
         batch = (
             db.execute(
                 text("""select a.id event_id,visitor user_id,item product_id,kind,ts,request request_id,position,
-        received,experiment,origin,attempts,session_id,trace_id,assignments,ad_id,campaign_id from rank_outbox o join rank_activity a using(id)
+        received,dwell_ms,experiment,origin,attempts,session_id,trace_id,assignments,ad_id,campaign_id from rank_outbox o join rank_activity a using(id)
         where sent is null and due<=now() order by due limit 250 for update of o skip locked""")
             )
             .mappings()

@@ -11,6 +11,14 @@ from sqlalchemy import text
 from aislerank.data.shared import connect
 
 
+def scalars(data, prefix=""):
+    for name, value in data.items():
+        if isinstance(value, dict):
+            yield from scalars(value, prefix + name + ".")
+        elif type(value) in (int, float) and math.isfinite(value):
+            yield prefix + name, value
+
+
 def ingest(db, data, surface, version="", category=""):
     if surface == "orders":
         for row in data:
@@ -29,9 +37,7 @@ def ingest(db, data, surface, version="", category=""):
         data = {**data["rates"], "false_positive_rate": data["false_positive_rate"]}
     if not version:
         raise ValueError("Version required")
-    for metric, value in data.items():
-        if type(value) not in (float, int) or not math.isfinite(value):
-            continue
+    for metric, value in scalars(data):
         db.execute(
             text("""insert into offline_metrics(surface,version,category,metric,value)
             values(:s,:v,:c,:m,:n) on conflict(surface,version,category,metric) do update set value=excluded.value,created=now()"""),

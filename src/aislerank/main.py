@@ -18,7 +18,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app):
-        service = app.state.service
+        from aislerank.data.incremental import current
+
+        service = current(app)
         if settings.engine == "indexed" and (settings.vector_root or settings.preload_index):
             service._ensure_loaded()
         try:
@@ -26,7 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             if settings.postgres_dsn:
                 service.feedback.engine.dispose()
-            vectors = getattr(service._retriever, "vectors", None)
+            vectors = getattr(getattr(app.state.service, "_retriever", None), "vectors", None)
             if vectors:
                 vectors.pool.shutdown(wait=True)
 
@@ -39,6 +41,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
+    from threading import Lock
+
+    app.state.release_lock = Lock()
     app.state.settings = settings
     app.state.service = ProductService(settings)
     if settings.postgres_dsn:
@@ -70,7 +75,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/readyz")
     def ready():
-        service = app.state.service
+        from aislerank.data.incremental import current
+
+        service = current(app)
         service._ensure_loaded()
         if settings.postgres_dsn:
             from sqlalchemy import text

@@ -3,15 +3,12 @@
 import json
 from pathlib import Path
 
-import duckdb
 import numpy as np
-import pandas as pd
 import torch
 from torch import nn
 from torch.nn import functional as F
 
 from aislerank.evaluation.metrics import ndcg_at_k
-from aislerank.evaluation.search import OUT
 from aislerank.ranking.encoders import CrossEncoder, encode
 
 
@@ -23,22 +20,27 @@ class Matcher(nn.Module):
         self.encoder = nn.TransformerEncoderLayer(24, 2, 48, batch_first=True)
         self.bias = nn.Parameter(torch.tensor(-1.0))
 
-    def forward(self, q, d):
-        def hidden(x):
-            return self.encoder(self.embed(x), src_key_padding_mask=x == 0)
-
+    def vector(self, x):
+        h = self.encoder(self.embed(x), src_key_padding_mask=x == 0)
         if self.kind == "late":
-            sim = F.normalize(hidden(q), dim=-1) @ F.normalize(hidden(d), dim=-1).transpose(1, 2)
+            return F.normalize(h, dim=-1).masked_fill((x == 0).unsqueeze(-1), 0)
+        z = h @ self.embed.weight.T / 5
+        return (z.masked_fill((x == 0).unsqueeze(-1), -10).amax(1) - 1.5).relu().log1p()
+
+    def forward(self, q, d):
+        a, b = self.vector(q), self.vector(d)
+        if self.kind == "late":
+            sim = a @ b.transpose(1, 2)
             return (sim.masked_fill(d[:, None] == 0, -2).amax(-1) * (q != 0)).sum(1) + self.bias
-
-        def sparse(x):
-            z = hidden(x) @ self.embed.weight.T / 5
-            return (z.masked_fill((x == 0).unsqueeze(-1), -10).amax(1) - 1.5).relu().log1p()
-
-        return (sparse(q) * sparse(d)).sum(1) + self.bias
+        return (a * b).sum(1) + self.bias
 
 
 def run():
+    import duckdb
+    import pandas as pd
+
+    from aislerank.evaluation.search import OUT
+
     torch.manual_seed(42)
     torch.set_num_threads(4)
     frame = pd.read_parquet(OUT / "features.parquet")
