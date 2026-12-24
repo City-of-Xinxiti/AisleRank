@@ -23,10 +23,11 @@ def fingerprint(folder):
     return h.hexdigest()
 
 
-class BertCUDA:
-    """FP16 BERT inference with dequantized ONNX weights on CUDA."""
+class BertDevice:
+    """FP16 BERT inference with dequantized ONNX weights on CUDA or Apple Metal."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, device="cuda"):
+        self.device = device
         import onnx
         import torch
         from tokenizers import Tokenizer
@@ -41,14 +42,14 @@ class BertCUDA:
         def matrix(key):
             return (
                 (
-                    torch.tensor(raw[key + "_quantized"], device="cuda", dtype=torch.float32)
-                    - torch.tensor(raw[key + "_zero_point"], device="cuda").float()
+                    torch.tensor(raw[key + "_quantized"], device=self.device, dtype=torch.float32)
+                    - torch.tensor(raw[key + "_zero_point"], device=self.device).float()
                 )
-                * torch.tensor(raw[key + "_scale"], device="cuda")
+                * torch.tensor(raw[key + "_scale"], device=self.device)
             ).half()
 
         self.w = {
-            k: torch.tensor(v, device="cuda").half()
+            k: torch.tensor(v, device=self.device).half()
             for k, v in raw.items()
             if k.endswith((".bias", ".weight"))
         }
@@ -68,8 +69,8 @@ class BertCUDA:
         import torch.nn.functional as F
 
         batch = self.tok.encode_batch(texts)
-        ids = torch.tensor([a.ids for a in batch], device="cuda")
-        mask = torch.tensor([a.attention_mask for a in batch], device="cuda", dtype=torch.bool)
+        ids = torch.tensor([a.ids for a in batch], device=self.device)
+        mask = torch.tensor([a.attention_mask for a in batch], device=self.device, dtype=torch.bool)
         b, t = ids.shape
         w = self.w
 
@@ -101,13 +102,13 @@ class BertCUDA:
         return F.normalize(out).cpu().numpy()
 
 
-def build(index, folder, out, previous=None, previous_index=None, cpu=False):
+def build(index, folder, out, previous=None, previous_index=None, cpu=False, device="cuda"):
     if cpu:
         from aislerank.retrieval.multilingual import Multilingual
 
         encoder = Multilingual(folder)
     else:
-        encoder = BertCUDA(folder)
+        encoder = BertDevice(folder, device)
     digest = fingerprint(folder)
     with closing(sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         _, catalog, count = db.execute("select * from manifest").fetchone()
@@ -174,7 +175,16 @@ if __name__ == "__main__":
     p.add_argument("out", type=Path)
     p.add_argument("folders", type=Path, nargs="+")
     p.add_argument("--previous", type=Path)
-    p.add_argument("--cpu", action="store_true")
+    backend = p.add_mutually_exclusive_group()
+    backend.add_argument("--cpu", action="store_true")
+    backend.add_argument("--mps", action="store_true")
     args = p.parse_args()
     for folder in args.folders:
-        build(args.index, folder, args.out, args.previous, cpu=args.cpu)
+        build(
+            args.index,
+            folder,
+            args.out,
+            args.previous,
+            cpu=args.cpu,
+            device="mps" if args.mps else "cuda",
+        )
